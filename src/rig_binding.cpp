@@ -908,10 +908,25 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         tissue[v] = depth < schema.skin_thickness + schema.fat_thickness + 0.5 * h ? Tissue::Fat : Tissue::Muscle;
     }
 
-    // Bone is rigid: bind bone/marrow voxels to their owning joint only.
+    // Bone is rigid: bind bone/marrow voxels to one joint only - the joint
+    // whose bone they were generated from, or (bone shells such as the rib
+    // cage) the joint with the largest transferred weight. Blended bone would
+    // be bent by animation and then straightened by the rigid bone solver as
+    // soon as it became dynamic, tearing the tissue around it.
     for (std::size_t v = 0; v < nv; ++v) {
-        if (bone_owner[v] < 0 || (tissue[v] != Tissue::Bone && tissue[v] != Tissue::Marrow)) continue;
-        vjoints[v] = {static_cast<std::uint16_t>(bone_owner[v]), kNoJoint, kNoJoint, kNoJoint};
+        if (tissue[v] != Tissue::Bone && tissue[v] != Tissue::Marrow) continue;
+        int owner = bone_owner[v];
+        if (owner < 0) {
+            int best = -1;
+            for (int k = 0; k < 4; ++k) {
+                const auto ks = static_cast<std::size_t>(k);
+                if (vjoints[v][ks] == kNoJoint || vweights[v][ks] <= 0.0f) continue;
+                if (best < 0 || vweights[v][ks] > vweights[v][static_cast<std::size_t>(best)]) best = k;
+            }
+            if (best < 0) continue;
+            owner = vjoints[v][static_cast<std::size_t>(best)];
+        }
+        vjoints[v] = {static_cast<std::uint16_t>(owner), kNoJoint, kNoJoint, kNoJoint};
         vweights[v] = {1.0f, 0.0f, 0.0f, 0.0f};
     }
 

@@ -88,6 +88,8 @@ public:
     [[nodiscard]] const MotorDofState& dof(int i) const { return state_[static_cast<std::size_t>(i)]; }
     [[nodiscard]] const std::string& dof_name(int i) const { return dofs_[static_cast<std::size_t>(i)].name; }
     [[nodiscard]] int find_dof(const std::string& name) const;
+    // Motors off (after the rig has been released): no torque is applied or reported.
+    void relax();
     [[nodiscard]] double dof_min(int i) const { return dofs_[static_cast<std::size_t>(i)].min_angle; }
     [[nodiscard]] double dof_max(int i) const { return dofs_[static_cast<std::size_t>(i)].max_angle; }
     [[nodiscard]] const std::vector<int>& chain_dofs(int chain) const { return chains_[static_cast<std::size_t>(chain)].dofs; }

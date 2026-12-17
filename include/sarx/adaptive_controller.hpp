@@ -149,6 +149,7 @@ private:
     void plan_arms(double dt);
     void update_walk(double dt);
     void begin_step(int swing, bool closing);
+    [[nodiscard]] double turn_gain() const;
     void step_targets(double stride, double previous, Vec3& swing_to, Vec3& root_to) const;
     void retarget_step();
     void start_reach();

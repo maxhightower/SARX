@@ -214,10 +214,11 @@ void Scenario::advance() {
     ++frame_;
 }
 
-std::string Scenario::tsv() const {
+std::string Scenario::tsv(bool timing) const {
     const MotorSkeleton& m = controller_->motor();
     std::string out = "frame\ttime\ttick\tmode\tstance\tswing\treach\troot_x\troot_y\troot_z\tyaw\tcom_x\tcom_y\tcom_z\tbalance_margin\theight_ratio"
-                      "\tspeed\tdistance\tstride_scale\treach_error\treplans\tattached_voxels\tdynamic_voxels\tislands\tcontrol_ms\tphysics_ms";
+                      "\tspeed\tdistance\tstride_scale\treach_error\treplans\tattached_voxels\tdynamic_voxels\tislands";
+    if (timing) out += "\tcontrol_ms\tphysics_ms";
     for (std::size_t c = 0; c < m.chain_count(); ++c)
         out += "\t" + m.chain_name(static_cast<int>(c)) + ".support\t" + m.chain_name(static_cast<int>(c)) + ".motor";
     for (int d = 0; d < static_cast<int>(m.dof_count()); ++d)
@@ -236,8 +237,7 @@ std::string Scenario::tsv() const {
             num(v);
         std::snprintf(buf, sizeof buf, "\t%zu\t%zu\t%zu\t%zu", f.replans, f.attached_voxels, f.dynamic_voxels, f.islands);
         out += buf;
-        num(f.control_ms);
-        num(f.physics_ms);
+        if (timing) { num(f.control_ms); num(f.physics_ms); }
         for (std::size_t c = 0; c < f.chain_support.size(); ++c) { num(f.chain_support[c]); num(f.chain_motor[c]); }
         for (std::size_t d = 0; d < f.angle.size(); ++d)
             for (const double v : {f.angle[d], f.target[d], f.torque[d], f.load[d], f.limit_positive[d], f.limit_negative[d]}) num(v);

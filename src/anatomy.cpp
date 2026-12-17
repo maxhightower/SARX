@@ -1,3 +1,5 @@
+#include <cstdio>
+#include <cstdlib>
 #include "sarx/anatomy.hpp"
 
 #include <algorithm>
@@ -860,7 +862,14 @@ std::size_t AnatomyBody::tear_active_bonds() {
             const std::uint32_t va = bond_a_[bi];
             const std::uint32_t vb = bond_b_[bi];
             if (kinematic_[va] && kinematic_[vb]) continue;
-            const float stretch = lenf(centroid(vb) - centroid(va)) - h;
+            // Between two rig-driven voxels the reference length is the
+            // animated (skinned) spacing: linear-blend skinning stretches the
+            // lattice around a bent joint, and that pose-induced spacing is
+            // not mechanical strain. Released tissue uses the lattice spacing.
+            float reference = h;
+            if (!rig_released_ && rig_enabled_[va] && rig_enabled_[vb])
+                reference = std::max(h, lenf(V3f{target_x_[vb] - target_x_[va], target_y_[vb] - target_y_[va], target_z_[vb] - target_z_[va]}));
+            const float stretch = lenf(centroid(vb) - centroid(va)) - reference;
             const float limit = bond_tear_[bi] * h;
             if (stretch <= limit) continue;
             // Sustained overload drains HP (about four substeps at 2x the tear
@@ -975,7 +984,7 @@ void AnatomyBody::step(double dt, const AnatomyStepConfig& config) {
             // coupling (and through it the ground) still pushes back on bone.
             if (config.bone_rigidity > 0.0) {
                 solve_bone_clusters(static_cast<float>(config.bone_rigidity));
-                for (int sweep = 0; sweep < 3; ++sweep) solve_bone_joints();
+                if (config.bone_joints) for (int sweep = 0; sweep < 3; ++sweep) solve_bone_joints();
             }
             // Ground before the bond passes: with stack mass scaling and the
             // y-bonds ordered bottom-to-top, ground support climbs the whole
@@ -1117,9 +1126,10 @@ void AnatomyBody::rebuild_bone_clusters() {
     }
 
     // Preserve warm-start rotations by the cluster's lowest voxel id.
-    std::vector<std::pair<std::uint32_t, Quat4>> previous;
+    struct Previous { std::uint32_t id; Quat4 q; bool warm; };
+    std::vector<Previous> previous;
     for (const auto& c : bone_clusters_)
-        if (!c.voxels.empty()) previous.push_back({c.voxels.front(), c.q});
+        if (!c.voxels.empty()) previous.push_back({c.voxels.front(), c.q, c.warm});
 
     bone_clusters_.clear();
     std::vector<std::uint32_t> slot(n, kNone);
@@ -1137,6 +1147,7 @@ void AnatomyBody::rebuild_bone_clusters() {
         for (const auto v : bone_clusters_[ci].voxels) cluster_of[v] = ci;
 
     // Articulations: active bone-bone bonds across different rig joints.
+    const std::vector<BoneJoint> old_joints = std::move(bone_joints_);
     bone_joints_.clear();
     {
         std::vector<std::pair<std::uint64_t, Vec3>> acc;
@@ -1158,6 +1169,14 @@ void AnatomyBody::rebuild_bone_clusters() {
             joint.a = static_cast<std::uint32_t>(acc[i].first >> 32);
             joint.b = static_cast<std::uint32_t>(acc[i].first & 0xFFFFFFFFu);
             joint.rest_anchor = sum / static_cast<double>(j - i);
+            joint.key_a = bone_clusters_[joint.a].voxels.front();
+            joint.key_b = bone_clusters_[joint.b].voxels.front();
+            for (const BoneJoint& o : old_joints)
+                if (o.calibrated && o.key_a == joint.key_a && o.key_b == joint.key_b) {
+                    joint.bias = o.bias;
+                    joint.calibrated = true;
+                    break;
+                }
             bone_joints_.push_back(joint);
             i = j;
         }
@@ -1176,9 +1195,10 @@ void AnatomyBody::rebuild_bone_clusters() {
         c.inv_mass = mass > 0.0 ? 1.0 / mass : 0.0;
         c.rest_offsets.reserve(c.voxels.size());
         for (const auto v : c.voxels) c.rest_offsets.push_back(voxel_rest_center(v) - com);
-        for (const auto& [id, q] : previous) {
-            if (std::binary_search(c.voxels.begin(), c.voxels.end(), id)) {
-                c.q = q;
+        for (const auto& prev : previous) {
+            if (std::binary_search(c.voxels.begin(), c.voxels.end(), prev.id)) {
+                c.q = prev.q;
+                c.warm = prev.warm;
                 break;
             }
         }
@@ -1199,7 +1219,7 @@ void AnatomyBody::refresh_solve_weights() {
 void AnatomyBody::solve_bone_joints() {
     // Translational ball joints between fragment frames (PBD, mass weighted).
     // Kinematic (rig-driven) fragments are immovable anchors.
-    for (const auto& j : bone_joints_) {
+    for (auto& j : bone_joints_) {
         auto& A = bone_clusters_[j.a];
         auto& B = bone_clusters_[j.b];
         // Shock propagation: fragments resting on the ground act ~20x heavier
@@ -1218,7 +1238,14 @@ void AnatomyBody::solve_bone_joints() {
                                 R[1] * d.x + R[4] * d.y + R[7] * d.z,
                                 R[2] * d.x + R[5] * d.y + R[8] * d.z};
         };
-        const Vec3 err = anchor(B, j.rest_anchor) - anchor(A, j.rest_anchor);
+        const Vec3 gap = anchor(B, j.rest_anchor) - anchor(A, j.rest_anchor);
+        const auto& RA = A.R;
+        if (!j.calibrated) {
+            j.calibrated = true;
+            j.bias = {RA[0] * gap.x + RA[1] * gap.y + RA[2] * gap.z, RA[3] * gap.x + RA[4] * gap.y + RA[5] * gap.z, RA[6] * gap.x + RA[7] * gap.y + RA[8] * gap.z};
+        }
+        const Vec3 err = gap - Vec3{RA[0] * j.bias.x + RA[3] * j.bias.y + RA[6] * j.bias.z, RA[1] * j.bias.x + RA[4] * j.bias.y + RA[7] * j.bias.z,
+                                    RA[2] * j.bias.x + RA[5] * j.bias.y + RA[8] * j.bias.z};
         const Vec3 da = err * (wa / (wa + wb));
         const Vec3 db = err * (-wb / (wa + wb));
         if (wa > 0.0) {
@@ -1246,8 +1273,69 @@ void AnatomyBody::solve_bone_clusters(float stiffness) {
             if (c.grounded) break;
         }
         if (!any_dynamic || c.voxels.size() < 2) {
-            if (!c.voxels.empty()) c.com = voxel_center(c.voxels.front()) - c.rest_offsets.front();
+            if (!c.voxels.empty()) {
+                // An animated fragment is an immovable anchor for the bone
+                // joints, so its frame must follow the rig: rotation from the
+                // skinning matrix, centre from the posed voxel.
+                const std::uint32_t v0 = c.voxels.front();
+                if (!rig_released_ && rig_enabled_[v0] && kinematic_[v0] == 1) {
+                    for (int e = 0; e < 9; ++e) c.R[static_cast<std::size_t>(e)] = static_cast<double>(target_m_[v0][static_cast<std::size_t>(e)]);
+                } else if (any_dynamic) {
+                    // A single dynamic bone voxel: its own corner frame.
+                    const std::size_t b0 = static_cast<std::size_t>(v0) * 8;
+                    Vec3 ex{px_[b0 + 1] - px_[b0], py_[b0 + 1] - py_[b0], pz_[b0 + 1] - pz_[b0]};
+                    Vec3 ey{px_[b0 + 2] - px_[b0], py_[b0 + 2] - py_[b0], pz_[b0 + 2] - pz_[b0]};
+                    if (length(ex) > 1e-9) {
+                        ex = normalized(ex);
+                        ey = ey - ex * dot(ey, ex);
+                        if (length(ey) > 1e-9) {
+                            ey = normalized(ey);
+                            const Vec3 ez = cross(ex, ey);
+                            c.R = {ex.x, ex.y, ex.z, ey.x, ey.y, ey.z, ez.x, ez.y, ez.z};
+                        }
+                    }
+                }
+                const Vec3& o = c.rest_offsets.front();
+                const auto& R = c.R;
+                c.com = voxel_center(v0) - Vec3{R[0] * o.x + R[3] * o.y + R[6] * o.z, R[1] * o.x + R[4] * o.y + R[7] * o.z, R[2] * o.x + R[5] * o.y + R[8] * o.z};
+            }
+            c.warm = false;
             continue;
+        }
+        if (!c.warm) {
+            // A fragment solved for the first time (animated until now, or
+            // just split from another fragment) starts from the orientation
+            // of one of its own voxels: the iterative polar decomposition
+            // below does not converge from identity for large rotations.
+            c.warm = true;
+            const std::uint32_t v0 = c.voxels.front();
+            {
+                const std::size_t b0 = static_cast<std::size_t>(v0) * 8;
+                Vec3 ex{px_[b0 + 1] - px_[b0], py_[b0 + 1] - py_[b0], pz_[b0 + 1] - pz_[b0]};
+                Vec3 ey{px_[b0 + 2] - px_[b0], py_[b0 + 2] - py_[b0], pz_[b0 + 2] - pz_[b0]};
+                ex = length(ex) > 1e-9 ? normalized(ex) : Vec3{1, 0, 0};
+                ey = ey - ex * dot(ey, ex);
+                ey = length(ey) > 1e-9 ? normalized(ey) : normalized(cross(ex, std::abs(ex.x) < 0.9 ? Vec3{1, 0, 0} : Vec3{0, 1, 0}));
+                const Vec3 ez = cross(ex, ey);
+                const std::array<double, 9> m{ex.x, ex.y, ex.z, ey.x, ey.y, ey.z, ez.x, ez.y, ez.z};
+                const double tr = static_cast<double>(m[0]) + m[4] + m[8];
+                Quat4 q{};
+                if (tr > 0.0) {
+                    const double s = std::sqrt(tr + 1.0) * 2.0;
+                    q = {(m[5] - m[7]) / s, (m[6] - m[2]) / s, (m[1] - m[3]) / s, 0.25 * s};
+                } else if (m[0] > m[4] && m[0] > m[8]) {
+                    const double s = std::sqrt(1.0 + m[0] - m[4] - m[8]) * 2.0;
+                    q = {0.25 * s, (m[3] + m[1]) / s, (m[6] + m[2]) / s, (m[5] - m[7]) / s};
+                } else if (m[4] > m[8]) {
+                    const double s = std::sqrt(1.0 + m[4] - m[0] - m[8]) * 2.0;
+                    q = {(m[3] + m[1]) / s, 0.25 * s, (m[7] + m[5]) / s, (m[6] - m[2]) / s};
+                } else {
+                    const double s = std::sqrt(1.0 + m[8] - m[0] - m[4]) * 2.0;
+                    q = {(m[6] + m[2]) / s, (m[7] + m[5]) / s, 0.25 * s, (m[1] - m[3]) / s};
+                }
+                const double len = std::sqrt(q[0] * q[0] + q[1] * q[1] + q[2] * q[2] + q[3] * q[3]);
+                if (len > 1e-9) c.q = {q[0] / len, q[1] / len, q[2] / len, q[3] / len};
+            }
         }
 
         Vec3 com{};

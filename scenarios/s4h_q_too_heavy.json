@@ -1,0 +1,24 @@
+{
+ "name": "s4h_q_too_heavy",
+ "purpose": "payload beyond the torque budget of either arm",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 3.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.5,
+   "label": "reach",
+   "intent": {
+    "kind": "reach",
+    "target": [
+     0.0,
+     0.4,
+     0.33
+    ],
+    "arm": "right_arm",
+    "payload": 60
+   }
+  }
+ ]
+}

@@ -182,6 +182,15 @@ if (SARX_BUILD_TESTS)
         target_compile_features(sarx_${SARX_UNIFIED_TEST}_tests PRIVATE cxx_std_20)
         add_test(NAME sarx_${SARX_UNIFIED_TEST}_tests COMMAND sarx_${SARX_UNIFIED_TEST}_tests)
     endforeach()
+    # SARX-4 acceptance matrix: one binary, one CTest entry per gate group.
+    add_executable(sarx_adaptive_tests tests/test_adaptive.cpp)
+    target_link_libraries(sarx_adaptive_tests PRIVATE sarx)
+    target_compile_definitions(sarx_adaptive_tests PRIVATE SARX_SOURCE_DIR="${CMAKE_CURRENT_SOURCE_DIR}")
+    target_compile_features(sarx_adaptive_tests PRIVATE cxx_std_20)
+    foreach(SARX_S4_GROUP A B C D E F G H)
+        add_test(NAME sarx_s4_${SARX_S4_GROUP} COMMAND sarx_adaptive_tests ${SARX_S4_GROUP})
+        set_tests_properties(sarx_s4_${SARX_S4_GROUP} PROPERTIES TIMEOUT 900)
+    endforeach()
     # Open gate, reported on its own line: see docs/sarx_1_4_acceptance.md (S2-B).
     add_test(NAME sarx_s2b_skin_error_gate COMMAND sarx_rig_binding_tests --skin-gate)
 

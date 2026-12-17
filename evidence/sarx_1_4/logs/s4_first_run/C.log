@@ -1,0 +1,7 @@
+S4-C s4c_q_sever_stance               final=down           dist=0.69 m slip=0.002 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=1.00 fell=yes result=''
+     reason: left_leg lost (effector 0% attached) while bearing weight
+FAIL: s4c_q_sever_stance: motor torque within the directional budget on every frame and DOF
+FAIL: s4c_q_sever_stance: the root ends well below standing height
+     fall began 0.017 s after the injury; final root height 0.92 m (standing 0.92 m); islands 18
+SARX-4 acceptance group C: 2 of 10 checks FAILED
+exit 1

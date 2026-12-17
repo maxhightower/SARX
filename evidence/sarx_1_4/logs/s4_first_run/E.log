@@ -1,0 +1,7 @@
+S4-E s4e_q_reach_sever_alt            final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='reached:left_arm'
+     reason: reach complete
+FAIL: s4e_q_reach_sever_alt: the other hand is within 3 cm of the target
+S4-E s4e_q_reach_sever_noalt          final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm already abandoned; left_arm out of reach: '
+     reason: reach infeasible: right_arm already abandoned; left_arm out of reach: target 0.69 m from the shoulder, usable length 0.48 m; 
+SARX-4 acceptance group E: 1 of 17 checks FAILED
+exit 1

@@ -1,0 +1,11 @@
+S4-H s4h_q_unreachable                final=stand          dist=0.03 m slip=0.000 m replans=0 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm out of reach: target 1.55 m from the shoul'
+     reason: reach infeasible: right_arm out of reach: target 1.55 m from the shoulder, usable length 0.48 m; left_arm out of reach: target 1.55 m from the shoulde
+S4-H s4h_q_too_heavy                  final=stand          dist=0.03 m slip=0.000 m replans=0 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm cannot hold the target pose: right_shoulde'
+     reason: reach infeasible: right_arm cannot hold the target pose: right_shoulder_twist needs 259% of its torque budget; left_arm cannot hold the target pose: l
+S4-H s4h_q_walk_one_leg               final=single_support dist=0.16 m slip=0.000 m replans=1 min_margin=-0.061 min_height=1.00 min_stride=1.00 fell=no result=''
+     reason: left_leg lost (effector 0% attached); balancing on right_leg
+S4-H s4h_q_both_knees                 final=down           dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=yes result=''
+     reason: left_leg cannot hold single support: left_knee_flexion has no torque in the needed direction; no supporting limb remains
+FAIL: s4h_q_both_knees: motor torque within the directional budget on every frame and DOF
+SARX-4 acceptance group H: 1 of 22 checks FAILED
+exit 1

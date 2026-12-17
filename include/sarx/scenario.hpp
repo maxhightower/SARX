@@ -55,7 +55,9 @@ public:
     [[nodiscard]] const std::vector<AnatomyDamageResult>& damage_results() const { return damage_results_; }
     [[nodiscard]] const Vec3& reach_target() const { return reach_target_; }
 
-    [[nodiscard]] std::string tsv() const;
+    // `timing` = false leaves out the wall-clock columns (control_ms, physics_ms)
+    // so that two runs can be compared byte for byte.
+    [[nodiscard]] std::string tsv(bool timing = true) const;
     [[nodiscard]] Json summary() const;
 
     // Builds a damage command from a body-relative JSON description, using

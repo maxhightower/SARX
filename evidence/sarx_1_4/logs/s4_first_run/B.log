@@ -1,0 +1,13 @@
+S4-B s4b_q_knee_e500                  final=walk           dist=2.58 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e500_ablation         final=walk           dist=3.23 m slip=0.158 m replans=1 min_margin=-0.050 min_height=0.83 min_stride=1.00 fell=no result=''
+     reason: walking
+     left_knee_flexion- capacity after injury 0.446; distance after injury: adaptive 1.43 m, ablation 2.08 m
+FAIL: s4b_q_knee_e500: adaptive covers at least the ablation's distance
+S4-B s4b_q_knee_e700                  final=walk           dist=2.23 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.45 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e700_ablation         final=down           dist=1.70 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: left_hip_twist left_knee_flexion 
+     left_knee_flexion- capacity after injury 0.224; distance after injury: adaptive 1.08 m, ablation 0.55 m
+SARX-4 acceptance group B: 1 of 27 checks FAILED
+exit 1

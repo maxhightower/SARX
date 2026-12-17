@@ -448,3 +448,9 @@ void MotorSkeleton::step(double dt) {
 }
 
 } // namespace sarx
+
+namespace sarx {
+void MotorSkeleton::relax() {
+    for (auto& s : state_) s.torque = s.demand = s.velocity = 0.0;
+}
+} // namespace sarx

@@ -1,0 +1,38 @@
+{
+ "name": "s4b_q_knee_e500_ablation",
+ "purpose": "same injury with adaptation disabled",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 7.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 3.5,
+   "label": "crush left_knee 500 J",
+   "damage": {
+    "type": "crush",
+    "articulation": "left_knee",
+    "along": -0.5,
+    "offset": [
+     0,
+     0,
+     0.05
+    ],
+    "radius": 0.07,
+    "energy": 500
+   }
+  }
+ ],
+ "controller": {
+  "adapt": false
+ }
+}

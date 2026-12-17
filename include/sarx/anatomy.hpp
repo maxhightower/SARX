@@ -167,6 +167,10 @@ struct AnatomyStepConfig {
     bool enable_component_contacts{true};
     // Rigid shape matching of each intact bone fragment (0 disables).
     double bone_rigidity{1.0};
+    // Translational ball joints between bone fragments that share an intact
+    // articulation. The unified runtime turns these off for rig-posed bodies:
+    // see docs/sarx_1_4_architecture.md ("Known solver limits").
+    bool bone_joints{true};
     // Stacking mass scaling (Macklin et al. 2014, section 5.2): while solving,
     // inverse mass is multiplied by exp(k * height above ground) so load paths
     // to the ground converge in few iterations. 0 disables.
@@ -477,6 +481,7 @@ private:
         double inv_mass{0.0};
         bool kinematic{false};
         bool grounded{false};
+        bool warm{false};  // q holds a rotation estimate for the current motion
     };
     // Ball joint between two bone fragments that still share an intact
     // articulation (bone-bone bond across different rig joints).
@@ -484,6 +489,14 @@ private:
         std::uint32_t a{};
         std::uint32_t b{};
         Vec3 rest_anchor{};
+        // Anchor offset (in fragment a's frame) at the pose where the joint
+        // first entered the dynamic solver. The rest anchor is an average of
+        // lattice bonds and does not sit exactly on the rig's pivot, so a
+        // posed joint starts with a gap; the joint preserves that gap instead
+        // of closing it in one substep.
+        Vec3 bias{};
+        bool calibrated{false};
+        std::uint32_t key_a{}, key_b{};  // lowest voxel of each fragment
     };
     std::vector<BoneCluster> bone_clusters_;
     std::vector<BoneJoint> bone_joints_;

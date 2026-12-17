@@ -255,6 +255,7 @@ void AdaptiveController::fall(const std::string& reason) {
     log("fall", reason);
     set_mode(ControlMode::Falling, reason);
     fall_time_ = 0.0;
+    motor_.relax();
     runtime_->release_rig();
 }
 
@@ -338,8 +339,14 @@ void AdaptiveController::abandon_reach(const std::string& why) {
     reach_chain_ = status_.reach_chain = -1;
 }
 
+// The heading only changes while a foot is in the air, so the swing phase
+// covers the turn commanded for the whole step period (swing + double support).
+double AdaptiveController::turn_gain() const {
+    return phase_duration_ > 1e-6 ? (phase_duration_ + config_.double_support_time) / phase_duration_ : 1.0;
+}
+
 void AdaptiveController::step_targets(double stride, double previous, Vec3& swing_to, Vec3& root_to) const {
-    const double yaw_land = yaw_ + (closing_step_ ? 0.0 : intent_.turn_rate * std::max(0.0, phase_duration_ - phase_time_));
+    const double yaw_land = yaw_ + (closing_step_ ? 0.0 : turn_gain() * intent_.turn_rate * std::max(0.0, phase_duration_ - phase_time_));
     const Rotation yq = axis_angle({0, 1, 0}, yaw_land);
     const Vec3 fwd = rotate(yq, bound_->schema.forward);
     const Vec3 home_st = rotate(yq, flat(motor_.contact_rest(stance_) - motor_.root_rest()));
@@ -440,7 +447,7 @@ void AdaptiveController::update_walk(double dt) {
         if (u >= 1.0) begin_step(swing_, status_.mode == ControlMode::Stopping);
         return;
     }
-    if (!closing_step_) yaw_ += intent_.turn_rate * dt;
+    if (!closing_step_) yaw_ += turn_gain() * intent_.turn_rate * dt;
     root_des_ = lerp(root_from_, root_to_, u);
     root_des_.y = root_from_.y + (root_to_.y - root_from_.y) * smooth(u);
     gait_cycle_ = u;

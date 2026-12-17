@@ -1,0 +1,8 @@
+S4-D s4d_q_reach_partial_e200         final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.099 min_height=1.00 min_stride=1.00 fell=no result='reached:right_arm'
+     reason: reach complete
+     right arm motor capacity 0.58
+S4-D s4d_q_reach_partial_e320         final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.099 min_height=1.00 min_stride=1.00 fell=no result='reached:left_arm'
+     reason: reach complete
+     right arm motor capacity 0.33, effector attached 100%
+SARX-4 acceptance group D: all 13 checks passed
+exit 0
