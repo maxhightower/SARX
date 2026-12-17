@@ -8,7 +8,7 @@ made beyond the measurements listed.
 
 | milestone | verdict | open items |
 | --- | --- | --- |
-| SARX-1 one authoritative runtime | **PASS** | Windows CI not verified locally (see CI section) |
+| SARX-1 one authoritative runtime | **PASS** | Windows verified through CI only (see CI section) |
 | SARX-2 rig-to-volume binding | **PARTIAL** | S2-B: 22 of 412 skin-error thresholds exceeded; Quaternius rejected at 5 cm |
 | SARX-3 capability model | **PASS** | resolution-dependent abstractions listed below |
 | SARX-4 adaptation / balance / action | **PARTIAL** | S4-B: one pre-declared criterion fails at 500 J; S4-G: two criteria fail on the second rig; one phase counter-example |
@@ -183,7 +183,10 @@ run locally; what CI showed:
   test code** (indexing with the unused-weight-slot sentinel; a pointer into a temporary
   snapshot), reproduced locally with AddressSanitizer / UBSan / libstdc++ assertions and fixed.
   The library tests and S4 groups A, C, D, H are clean under those sanitizers.
-* the result for the final commit is given in the pull request / final report, not here.
+* `60b5d99` on Windows: 30 of 34; `sarx_capability_tests` still aborted because the scenario
+  loader treated `D:/...` as a relative path (library defect, fixed in `1b21216`);
+* **`1b21216`: ubuntu-latest 31 of 34, windows-latest 31 of 34.** On both systems the only
+  failures are the three open gates, with identical messages and numbers.
 
 CI stays red on both systems for as long as the three open gates stay registered as tests.
 

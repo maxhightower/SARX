@@ -2,7 +2,7 @@
  "handoff": "SARX-1 through SARX-4",
  "branch": "claude/great-brown-x1gqzo",
  "branch_note": "handoff suggested research/sarx-1-4-unified-anatomical-motion; this session is restricted to the branch above",
- "code_sha_tested": "3bb5d860b08849e3c741142442101ae4c19eff08",
+ "code_sha_tested": "1b21216",
  "machine": "shared 4-vCPU Intel Xeon 2.10GHz Linux VM, GCC, Release",
  "ctest": {
   "full": {
@@ -27,8 +27,26 @@
   }
  },
  "ci": {
-  "linux": "see final report",
-  "windows": "not verified locally; see final report"
+  "commit": "1b21216",
+  "linux": {
+   "runner": "ubuntu-latest",
+   "entries": 34,
+   "passed": 31,
+   "failed": 3
+  },
+  "windows": {
+   "runner": "windows-latest",
+   "entries": 34,
+   "passed": 31,
+   "failed": 3,
+   "note": "verified through CI only"
+  },
+  "failed_tests": [
+   "sarx_s2b_skin_error_gate",
+   "sarx_s4_B",
+   "sarx_s4_G"
+  ],
+  "note": "red by design while the three open gates stay registered as tests"
  },
  "milestones": {
   "SARX-1": {
@@ -253,5 +271,6 @@
    "status": "BLOCKED_ON_AUTHORED_ELBOW_MOTION",
    "note": "untouched by this work"
   }
- ]
+ ],
+ "pull_request": "https://github.com/maxhightower/SARX/pull/10"
 }
