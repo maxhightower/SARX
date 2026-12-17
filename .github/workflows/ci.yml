@@ -5,11 +5,15 @@ on:
     branches:
       - main
       - "research/**"
+      - "claude/**"
+      - "integration/**"
   pull_request:
 
 jobs:
   build-and-test:
     strategy:
+      # Report both systems even when one fails (three open gates are registered as tests).
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, windows-latest]
     runs-on: ${{ matrix.os }}

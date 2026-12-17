@@ -1,0 +1,29 @@
+{
+ "name": "s4h_q_walk_one_leg",
+ "purpose": "walk requested with one leg",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 5.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "sever at left_knee",
+   "damage": {
+    "type": "sever",
+    "articulation": "left_knee",
+    "along": -0.5,
+    "radius": 0.16
+   }
+  },
+  {
+   "t": 1.5,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  }
+ ]
+}

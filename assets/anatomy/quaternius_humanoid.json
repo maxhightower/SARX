@@ -1,0 +1,99 @@
+{
+  "schema": "sarx.anatomy",
+  "version": 1,
+  "name": "quaternius_humanoid",
+  "asset_root": "../..",
+  "rig": {
+    "kind": "gltf",
+    "character": "assets/quaternius/character.glb",
+    "animations": ["assets/quaternius/animations.glb"],
+    "unit_scale": 1.0
+  },
+  "forward": [0, 0, 1],
+  "root_joint": "pelvis",
+  "voxel_size": 0.025,
+  "allow_open_mesh": true,
+  "tissue": {
+    "skin_thickness": 0.008,
+    "fat_thickness": 0.012,
+    "marrow_fraction": 0.45,
+    "tendon_half_length": 0.04
+  },
+  "regions": [
+    {"name": "pelvis", "joints": ["pelvis"], "bone_fraction": 0.45},
+    {"name": "abdomen", "joints": ["spine_01", "spine_02"], "bone_fraction": 0.22},
+    {"name": "chest", "joints": ["spine_03", "clavicle_l", "clavicle_r"], "bone_fraction": 0.22},
+    {"name": "neck", "joints": ["neck_01"], "bone_fraction": 0.35},
+    {"name": "head", "joints": ["Head"], "bone_fraction": 0.0},
+    {"name": "left_upper_arm", "joints": ["upperarm_l"], "bone_fraction": 0.36},
+    {"name": "left_forearm", "joints": ["lowerarm_l"], "bone_fraction": 0.36},
+    {"name": "left_hand", "joints": ["hand_l"], "bone_fraction": 0.30, "surface_bone": false},
+    {"name": "right_upper_arm", "joints": ["upperarm_r"], "bone_fraction": 0.36},
+    {"name": "right_forearm", "joints": ["lowerarm_r"], "bone_fraction": 0.36},
+    {"name": "right_hand", "joints": ["hand_r"], "bone_fraction": 0.30, "surface_bone": false},
+    {"name": "left_thigh", "joints": ["thigh_l"], "bone_fraction": 0.34},
+    {"name": "left_shin", "joints": ["calf_l"], "bone_fraction": 0.36},
+    {"name": "left_foot", "joints": ["foot_l"], "bone_fraction": 0.40},
+    {"name": "right_thigh", "joints": ["thigh_r"], "bone_fraction": 0.34},
+    {"name": "right_shin", "joints": ["calf_r"], "bone_fraction": 0.36},
+    {"name": "right_foot", "joints": ["foot_r"], "bone_fraction": 0.40}
+  ],
+  "bone_shells": [
+    {"joint": "Head", "center": [0, 0.10, 0.03], "radii": [0.085, 0.095, 0.105], "thickness": 0.02},
+    {"joint": "spine_03", "center": [0, 0.05, 0.02], "radii": [0.15, 0.16, 0.105], "thickness": 0.02}
+  ],
+  "organs": [
+    {"tissue": "brain", "joint": "Head", "center": [0, 0.10, 0.03], "radii": [0.066, 0.075, 0.085]},
+    {"tissue": "heart", "joint": "spine_03", "center": [0.02, 0.05, 0.04], "radii": [0.045, 0.05, 0.04]},
+    {"tissue": "lung", "joint": "spine_03", "center": [0.075, 0.06, 0.02], "radii": [0.05, 0.095, 0.06]},
+    {"tissue": "lung", "joint": "spine_03", "center": [-0.075, 0.06, 0.02], "radii": [0.05, 0.095, 0.06]},
+    {"tissue": "liver", "joint": "spine_02", "center": [-0.06, 0.0, 0.04], "radii": [0.07, 0.045, 0.05]},
+    {"tissue": "gut", "joint": "spine_01", "center": [0, -0.02, 0.04], "radii": [0.10, 0.075, 0.06]}
+  ],
+  "articulations": [
+    {"name": "waist", "joint": "spine_01", "dofs": [
+      {"name": "waist_flexion", "axis": [1, 0, 0], "limits_deg": [-25, 60], "torque": [200, 280]},
+      {"name": "waist_lateral", "axis": [0, 0, 1], "limits_deg": [-30, 30], "torque": [170, 170]},
+      {"name": "waist_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [100, 100]}]},
+    {"name": "left_shoulder", "joint": "upperarm_l", "dofs": [
+      {"name": "left_shoulder_elevation", "axis": [0, 0, 1], "limits_deg": [-88, 80], "torque": [85, 85]},
+      {"name": "left_shoulder_forward", "axis": [0, -1, 0], "limits_deg": [-40, 120], "torque": [95, 85]},
+      {"name": "left_shoulder_twist", "axis": [1, 0, 0], "limits_deg": [-80, 80], "torque": [45, 45]}]},
+    {"name": "left_elbow", "joint": "lowerarm_l", "dofs": [
+      {"name": "left_elbow_flexion", "axis": [0, -1, 0], "limits_deg": [0, 145], "torque": [75, 55]}]},
+    {"name": "right_shoulder", "joint": "upperarm_r", "dofs": [
+      {"name": "right_shoulder_elevation", "axis": [0, 0, -1], "limits_deg": [-88, 80], "torque": [85, 85]},
+      {"name": "right_shoulder_forward", "axis": [0, 1, 0], "limits_deg": [-40, 120], "torque": [95, 85]},
+      {"name": "right_shoulder_twist", "axis": [-1, 0, 0], "limits_deg": [-80, 80], "torque": [45, 45]}]},
+    {"name": "right_elbow", "joint": "lowerarm_r", "dofs": [
+      {"name": "right_elbow_flexion", "axis": [0, 1, 0], "limits_deg": [0, 145], "torque": [75, 55]}]},
+    {"name": "left_hip", "joint": "thigh_l", "dofs": [
+      {"name": "left_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [160, 250]},
+      {"name": "left_hip_abduction", "axis": [0, 0, 1], "limits_deg": [-25, 45], "torque": [180, 150]},
+      {"name": "left_hip_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [70, 70]}]},
+    {"name": "left_knee", "joint": "calf_l", "dofs": [
+      {"name": "left_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [130, 260]}]},
+    {"name": "left_ankle", "joint": "foot_l", "dofs": [
+      {"name": "left_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [160, 50], "side_positive": [0, 0, -1]}]},
+    {"name": "right_hip", "joint": "thigh_r", "dofs": [
+      {"name": "right_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [160, 250]},
+      {"name": "right_hip_abduction", "axis": [0, 0, -1], "limits_deg": [-25, 45], "torque": [180, 150]},
+      {"name": "right_hip_twist", "axis": [0, -1, 0], "limits_deg": [-40, 40], "torque": [70, 70]}]},
+    {"name": "right_knee", "joint": "calf_r", "dofs": [
+      {"name": "right_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [130, 260]}]},
+    {"name": "right_ankle", "joint": "foot_r", "dofs": [
+      {"name": "right_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [160, 50], "side_positive": [0, 0, -1]}]}
+  ],
+  "chains": [
+    {"name": "left_leg", "type": "leg", "side": "left", "articulations": ["left_hip", "left_knee", "left_ankle"],
+     "effector_joint": "foot_l", "contact_regions": ["left_foot"]},
+    {"name": "right_leg", "type": "leg", "side": "right", "articulations": ["right_hip", "right_knee", "right_ankle"],
+     "effector_joint": "foot_r", "contact_regions": ["right_foot"]},
+    {"name": "left_arm", "type": "arm", "side": "left", "articulations": ["left_shoulder", "left_elbow"],
+     "effector_joint": "hand_l", "contact_regions": ["left_hand"]},
+    {"name": "right_arm", "type": "arm", "side": "right", "articulations": ["right_shoulder", "right_elbow"],
+     "effector_joint": "hand_r", "contact_regions": ["right_hand"]}
+  ],
+  "neutral_pose_deg": {"left_shoulder_elevation": -72, "right_shoulder_elevation": -72, "left_elbow_flexion": 12, "right_elbow_flexion": 12},
+  "clips": {"walk": "Walk_Loop", "idle": "Idle_Loop", "upper": "Punch_Jab"}
+}

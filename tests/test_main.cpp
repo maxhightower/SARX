@@ -5,6 +5,12 @@
 #include "sarx/adaptive.hpp"
 #include "sarx/soa.hpp"
 #include "sarx/humanoid.hpp"
+#include "sarx/detached_articulation.hpp"
+#include "sarx/motion_viability.hpp"
+#include "sarx/motion_recovery.hpp"
+#include "sarx/action_capability.hpp"
+#include "sarx/action_substitution.hpp"
+#include "sarx/animation_authority.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -1590,6 +1596,852 @@ void test_humanoid_fixture_is_connected_and_shaped() {
           "humanoid fixture should expose a complete right-arm rig chain");
 }
 
+void test_detached_articulation_generalizes_passive_joints() {
+    const double dt = 1.0 / 60.0;
+
+    sarx::DetachedArticulationConfig config;
+    config.rest_anchors = {
+        {0.0, 1.55, 0.0},
+        {0.0, 1.05, 0.0},
+        {0.18, 0.58, 0.0},
+        {0.48, 0.28, 0.06}
+    };
+
+    config.previous_anchors = {
+        {0.0, 1.55, 0.0},
+        {0.0, 1.05, 0.0},
+        {0.10, 0.60, 0.0},
+        {0.36, 0.32, 0.06}
+    };
+
+    config.masses = {
+        0.30,
+        0.30,
+        0.22,
+        0.18
+    };
+
+    const double ankle_rest =
+        sarx::articulated_joint_angle(
+            config.rest_anchors[1],
+            config.rest_anchors[2],
+            config.rest_anchors[3]);
+
+    config.joints = {
+        sarx::PassiveJointProfile{
+            1,
+            0.35,
+            3.10,
+            0.09,
+            0.70,
+            0.20
+        },
+        sarx::PassiveJointProfile{
+            2,
+            std::max(0.65, ankle_rest - 0.55),
+            std::min(3.10, ankle_rest + 0.55),
+            0.10,
+            0.72,
+            0.24
+        }
+    };
+
+    config.ground_radius = 0.04;
+    config.contact_iterations = 8;
+
+    sarx::DetachedArticulatedChain chain;
+    chain.initialize(config, dt);
+
+    check(chain.segment_count() == 3,
+          "general detached articulation should preserve three segment links");
+    check(chain.joint_count() == 2,
+          "general detached articulation should expose knee/ankle-style passive joints");
+
+    for (int i = 0; i < 45; ++i) {
+        chain.step(dt);
+    }
+
+    check(chain.ever_grounded(),
+          "general detached articulation should share segment-level floor response");
+
+    check(chain.max_joint_angle_delta(0) > 1e-3
+              || chain.max_joint_angle_delta(1) > 1e-3,
+          "general detached articulation should permit real post-detachment joint motion");
+
+    check(chain.joint_angle(0) >= 0.25
+              && chain.joint_angle(0) <= 3.14,
+          "passive joint solver should keep the first joint inside anatomical limits");
+
+    check(chain.joint_angle(1) >= 0.55
+              && chain.joint_angle(1) <= 3.14,
+          "passive joint solver should keep the second joint inside anatomical limits");
+}
+
+void test_motion_viability_rejects_leg_loss_but_allows_hand_loss() {
+    std::vector<sarx::AnatomicalAvailability> intact = {
+        // Complete snapshot: absent regions are Unknown and fail closed (SARX-1).
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"thigh_l", 100, 100},
+        {"calf_l", 100, 100},
+        {"foot_l", 100, 100},
+        {"thigh_r", 100, 100},
+        {"calf_r", 100, 100},
+        {"foot_r", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100},
+        {"hand_l", 50, 50},
+        {"hand_r", 50, 50}
+    };
+
+    const auto intact_result =
+        sarx::evaluate_motion_viability(
+            "Walk_Formal_Loop",
+            intact);
+
+    check(intact_result.state
+              == sarx::MotionViability::Viable,
+          "intact biped anatomy should keep normal Walk viable");
+
+    auto hand_loss = intact;
+    for (auto& region : hand_loss) {
+        if (region.region == "hand_l") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    const auto hand_result =
+        sarx::evaluate_motion_viability(
+            "Walk_Formal_Loop",
+            hand_loss);
+
+    check(hand_result.state
+              != sarx::MotionViability::Invalid,
+          "losing a hand should not invalidate ordinary bipedal Walk");
+
+    auto thigh_loss = intact;
+    for (auto& region : thigh_loss) {
+        if (region.region == "thigh_l") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    const auto thigh_result =
+        sarx::evaluate_motion_viability(
+            "Walk_Formal_Loop",
+            thigh_loss);
+
+    check(thigh_result.state
+              == sarx::MotionViability::Invalid,
+          "losing the left thigh must invalidate normal Walk");
+
+    check(std::find(
+              thigh_result.failed_regions.begin(),
+              thigh_result.failed_regions.end(),
+              "thigh_l")
+              != thigh_result.failed_regions.end(),
+          "Walk invalidation should identify the missing load-bearing thigh");
+}
+
+void test_motion_recovery_selects_fall_without_rewriting_intent() {
+    std::vector<sarx::AnatomicalAvailability> anatomy = {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"thigh_l", 100, 44},
+        {"calf_l", 100, 0},
+        {"foot_l", 100, 0},
+        {"thigh_r", 100, 100},
+        {"calf_r", 100, 100},
+        {"foot_r", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100}
+    };
+
+    const auto walk_capability =
+        sarx::describe_motion_capability(
+            "Walk_Formal_Loop");
+
+    check(
+        walk_capability.locomotion_type
+            == sarx::MotionLocomotionType::BipedalLocomotion,
+        "Walk capability should identify bipedal locomotion");
+
+    const auto walk_viability =
+        sarx::evaluate_motion_viability(
+            walk_capability,
+            anatomy);
+
+    check(
+        walk_viability.state
+            == sarx::MotionViability::Invalid,
+        "severed load-bearing left leg should invalidate Walk capability");
+
+    const auto fall_viability =
+        sarx::evaluate_motion_viability(
+            "Death01",
+            anatomy);
+
+    check(
+        fall_viability.state
+            != sarx::MotionViability::Invalid,
+        "collapse recovery should remain viable after distal leg loss");
+
+    sarx::MotionPhysicalState physical;
+    physical.root_velocity =
+        {0.0, 0.0, -1.4};
+    physical.grounded = true;
+    physical.support_contacts = 1;
+
+    const auto plan =
+        sarx::plan_motion_recovery(
+            sarx::BehavioralIntent::MoveForward,
+            "Walk_Formal_Loop",
+            {
+                "Idle_Loop",
+                "Walk_Formal_Loop",
+                "Fixing_Kneeling",
+                "Death01"
+            },
+            anatomy,
+            physical);
+
+    check(
+        plan.transition_required,
+        "invalid Walk should request a successor motion");
+
+    check(
+        plan.strategy
+            == sarx::MotionStrategy::Fall,
+        "M2-1 should choose Fall after load-bearing gait failure");
+
+    check(
+        plan.motion_id == "Death01"
+            && !plan.procedural,
+        "current Quaternius library should use Death01 only as the authored fall presentation alias");
+
+    const auto fallback =
+        sarx::plan_motion_recovery(
+            sarx::BehavioralIntent::MoveForward,
+            "Walk_Formal_Loop",
+            {"Idle_Loop", "Walk_Formal_Loop"},
+            anatomy,
+            physical);
+
+    check(
+        fallback.strategy
+                == sarx::MotionStrategy::Fall
+            && fallback.procedural
+            && fallback.motion_id
+                == "ProceduralFall",
+        "missing authored collapse clip should select deterministic procedural fall fallback");
+}
+
+void test_grounded_recovery_selects_kneel_and_defers_locomotion() {
+    std::vector<sarx::AnatomicalAvailability> one_leg = {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"thigh_l", 100, 44},
+        {"calf_l", 100, 0},
+        {"foot_l", 100, 0},
+        {"thigh_r", 100, 100},
+        {"calf_r", 100, 100},
+        {"foot_r", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100}
+    };
+
+    sarx::MotionPhysicalState grounded;
+    grounded.grounded = true;
+    grounded.airborne = false;
+    grounded.support_contacts = 8;
+
+    const auto plan =
+        sarx::plan_grounded_recovery(
+            sarx::BehavioralIntent::MoveForward,
+            sarx::GroundedPosture::Prone,
+            {
+                "Death01",
+                "Fixing_Kneeling",
+                "Walk_Formal_Loop"
+            },
+            one_leg,
+            grounded);
+
+    check(
+        plan.transition_required
+            && plan.strategy
+                == sarx::MotionStrategy::Kneel
+            && plan.target_posture
+                == sarx::GroundedPosture::Kneeling,
+        "one intact leg chain should allow prone-to-kneel recovery");
+
+    check(
+        plan.motion_id.find("Kneel")
+            != std::string::npos
+            && !plan.procedural,
+        "grounded recovery should use the authored Quaternius kneeling presentation");
+
+    const bool crawl_available =
+        std::any_of(
+            plan.followup_locomotion_options.begin(),
+            plan.followup_locomotion_options.end(),
+            [](const sarx::MotionCandidateScore& candidate) {
+                return candidate.strategy
+                    == sarx::MotionStrategy::Crawl;
+            });
+
+    const bool hop_available =
+        std::any_of(
+            plan.followup_locomotion_options.begin(),
+            plan.followup_locomotion_options.end(),
+            [](const sarx::MotionCandidateScore& candidate) {
+                return candidate.strategy
+                    == sarx::MotionStrategy::Hop;
+            });
+
+    check(
+        crawl_available && hop_available,
+        "M2-C should report crawl and hop as later locomotion options without executing them");
+
+    auto no_legs = one_leg;
+
+    for (auto& region : no_legs) {
+        if (region.region == "thigh_r"
+            || region.region == "calf_r"
+            || region.region == "foot_r") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    const auto prone_plan =
+        sarx::plan_grounded_recovery(
+            sarx::BehavioralIntent::MoveForward,
+            sarx::GroundedPosture::Prone,
+            {
+                "Death01",
+                "Fixing_Kneeling"
+            },
+            no_legs,
+            grounded);
+
+    check(
+        !prone_plan.transition_required
+            && prone_plan.strategy
+                == sarx::MotionStrategy::Prone,
+        "without a complete support leg M2-C should remain prone rather than invent a kneel");
+
+    const bool crawl_without_legs =
+        std::any_of(
+            prone_plan.followup_locomotion_options.begin(),
+            prone_plan.followup_locomotion_options.end(),
+            [](const sarx::MotionCandidateScore& candidate) {
+                return candidate.strategy
+                    == sarx::MotionStrategy::Crawl;
+            });
+
+    const bool hop_without_legs =
+        std::any_of(
+            prone_plan.followup_locomotion_options.begin(),
+            prone_plan.followup_locomotion_options.end(),
+            [](const sarx::MotionCandidateScore& candidate) {
+                return candidate.strategy
+                    == sarx::MotionStrategy::Hop;
+            });
+
+    check(
+        crawl_without_legs && !hop_without_legs,
+        "bilateral leg loss should preserve crawl as a future option but reject hop");
+}
+
+void test_grounded_recovery_getup_requires_intact_biped() {
+    std::vector<sarx::AnatomicalAvailability> intact = {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"thigh_l", 100, 100},
+        {"calf_l", 100, 100},
+        {"foot_l", 100, 100},
+        {"thigh_r", 100, 100},
+        {"calf_r", 100, 100},
+        {"foot_r", 100, 100}
+    };
+
+    sarx::MotionPhysicalState grounded;
+    grounded.grounded = true;
+    grounded.support_contacts = 6;
+
+    const auto plan =
+        sarx::plan_grounded_recovery(
+            sarx::BehavioralIntent::Stand,
+            sarx::GroundedPosture::Prone,
+            {
+                "Fixing_Kneeling",
+                "GetUp_Back"
+            },
+            intact,
+            grounded);
+
+    check(
+        plan.strategy
+                == sarx::MotionStrategy::GetUp
+            && plan.target_posture
+                == sarx::GroundedPosture::Standing,
+        "intact anatomy plus authored get-up should prefer standing recovery");
+}
+
+void test_authored_injury_motion_replaces_walk_after_foot_loss() {
+    std::vector<sarx::AnatomicalAvailability> anatomy = {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"thigh_l", 100, 100},
+        {"calf_l", 100, 100},
+        {"foot_l", 100, 0},
+        {"thigh_r", 100, 100},
+        {"calf_r", 100, 100},
+        {"foot_r", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100}
+    };
+
+    sarx::MotionPhysicalState physical;
+    physical.grounded = true;
+    physical.airborne = false;
+    physical.support_contacts = 1;
+    physical.root_velocity = {0.0, 0.0, -1.0};
+
+    const auto plan =
+        sarx::plan_authored_injury_locomotion(
+            sarx::BehavioralIntent::MoveForward,
+            "Walk_Formal_Loop",
+            {
+                "CMU_WalkWoundedLeg",
+                "CMU_Limp",
+                "CMU_PainfulLeftKnee"
+            },
+            anatomy,
+            physical);
+
+    check(
+        plan.transition_required
+            && plan.strategy
+                == sarx::MotionStrategy::Limp
+            && !plan.procedural,
+        "isolated foot loss should select authored injury locomotion");
+
+    check(
+        plan.motion_id == "CMU_Limp",
+        "CMU Limp should be the certified authored successor for complete foot loss");
+
+    const auto injury_viability =
+        sarx::evaluate_motion_viability(
+            "CMU_WalkWoundedLeg",
+            anatomy);
+
+    check(
+        injury_viability.state
+            != sarx::MotionViability::Invalid,
+        "authored wounded-leg gait should remain viable with one intact support leg");
+
+    const auto no_assets =
+        sarx::plan_authored_injury_locomotion(
+            sarx::BehavioralIntent::MoveForward,
+            "Walk_Formal_Loop",
+            {},
+            anatomy,
+            physical);
+
+    check(
+        no_assets.transition_required
+            && no_assets.strategy
+                == sarx::MotionStrategy::Stop,
+        "planner must not invent an injury animation when no authored motion is available");
+}
+
+void test_quaternius_punch_semantics_are_explicit() {
+    const auto jab =
+        sarx::describe_authored_action(
+            "Punch_Jab");
+
+    const auto cross =
+        sarx::describe_authored_action(
+            "Punch_Cross");
+
+    check(
+        jab.family == sarx::ActionFamily::Punch
+            && jab.side == sarx::ActionSide::Left
+            && jab.effector
+                == sarx::ActionEffector::LeftHand,
+        "audited Quaternius Punch_Jab must remain a left-hand punch");
+
+    check(
+        cross.family == sarx::ActionFamily::Punch
+            && cross.side == sarx::ActionSide::Right
+            && cross.effector
+                == sarx::ActionEffector::RightHand,
+        "audited Quaternius Punch_Cross must remain a right-hand punch");
+
+    check(
+        jab.contact_phase_begin
+                < 0.326923
+            && jab.contact_phase_end
+                > 0.326923,
+        "Punch_Jab contact window must contain the measured extension phase");
+
+    check(
+        cross.contact_phase_begin
+                < 0.266667
+            && cross.contact_phase_end
+                > 0.266667,
+        "Punch_Cross contact window must contain the measured extension phase");
+}
+
+void test_attack_capability_distinguishes_hand_elbow_and_shoulder_loss() {
+    std::vector<sarx::AnatomicalAvailability> anatomy = {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"hand_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100},
+        {"hand_r", 100, 100}
+    };
+
+    const auto right_punch =
+        sarx::make_hand_punch_capability(
+            "Punch_Right",
+            sarx::ActionSide::Right);
+
+    const auto right_elbow =
+        sarx::make_elbow_strike_capability(
+            "Elbow_Right",
+            sarx::ActionSide::Right);
+
+    const auto left_punch =
+        sarx::make_hand_punch_capability(
+            "Punch_Left",
+            sarx::ActionSide::Left);
+
+    auto hand_loss = anatomy;
+    for (auto& region : hand_loss) {
+        if (region.region == "hand_r") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    check(
+        sarx::evaluate_action_viability(
+            right_punch,
+            hand_loss).state
+            == sarx::MotionViability::Invalid,
+        "right-hand loss must invalidate a right-hand punch");
+
+    check(
+        sarx::evaluate_action_viability(
+            right_elbow,
+            hand_loss).state
+            != sarx::MotionViability::Invalid,
+        "right-hand loss should preserve a same-side elbow strike");
+
+    check(
+        sarx::evaluate_action_viability(
+            left_punch,
+            hand_loss).state
+            != sarx::MotionViability::Invalid,
+        "right-hand loss should preserve the opposite healthy punch");
+
+    sarx::ActionExecutionState committed;
+    committed.motion_id = right_punch.motion_id;
+    committed.normalized_phase = 0.35;
+
+    const auto committed_plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            right_punch,
+            {right_elbow, left_punch},
+            hand_loss,
+            committed);
+
+    check(
+        committed_plan.transition_required
+            && committed_plan.selected.family
+                == sarx::ActionFamily::ElbowStrike
+            && committed_plan.selected.side
+                == sarx::ActionSide::Right,
+        "mid-jab hand loss should preserve momentum with a same-side elbow");
+
+    sarx::ActionExecutionState pre_action;
+    pre_action.motion_id = right_punch.motion_id;
+    pre_action.normalized_phase = 0.02;
+
+    const auto pre_action_plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            right_punch,
+            {right_elbow, left_punch},
+            hand_loss,
+            pre_action);
+
+    check(
+        pre_action_plan.selected.family
+                == sarx::ActionFamily::Punch
+            && pre_action_plan.selected.side
+                == sarx::ActionSide::Left,
+        "pre-commit hand loss should prefer the healthy opposite-hand punch");
+
+    auto partial_forearm = hand_loss;
+    for (auto& region : partial_forearm) {
+        if (region.region == "lowerarm_r") {
+            region.attached_voxels = 20;
+        }
+    }
+
+    check(
+        sarx::evaluate_action_viability(
+            right_elbow,
+            partial_forearm).state
+            != sarx::MotionViability::Invalid,
+        "a proximal twenty-percent forearm stump should retain elbow-strike capability");
+
+    for (auto& region : partial_forearm) {
+        if (region.region == "lowerarm_r") {
+            region.attached_voxels = 10;
+        }
+    }
+
+    check(
+        sarx::evaluate_action_viability(
+            right_elbow,
+            partial_forearm).state
+            == sarx::MotionViability::Invalid,
+        "an insufficient proximal forearm stump should invalidate elbow strike");
+
+    auto shoulder_loss = hand_loss;
+    for (auto& region : shoulder_loss) {
+        if (region.region == "upperarm_r"
+            || region.region == "lowerarm_r"
+            || region.region == "hand_r") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    const auto shoulder_plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            right_punch,
+            {right_elbow, left_punch},
+            shoulder_loss,
+            committed);
+
+    check(
+        shoulder_plan.selected.family
+                == sarx::ActionFamily::Punch
+            && shoulder_plan.selected.side
+                == sarx::ActionSide::Left,
+        "whole right-arm loss must reject right elbow and use the surviving left punch");
+
+    auto both_arms_lost = shoulder_loss;
+    for (auto& region : both_arms_lost) {
+        if (region.region == "upperarm_l"
+            || region.region == "lowerarm_l"
+            || region.region == "hand_l") {
+            region.attached_voxels = 0;
+        }
+    }
+
+    const auto no_arm_plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            right_punch,
+            {right_elbow, left_punch},
+            both_arms_lost,
+            committed);
+
+    check(
+        no_arm_plan.transition_required
+            && no_arm_plan.selected.motion_id.empty(),
+        "when no listed attack chain survives, the planner must not invent an arm strike");
+}
+
+void test_attack_authority_masks_detached_hand_from_replacement_animation() {
+    const std::vector<sarx::CharacterJointInfo> joints = {
+        {"root", "", {}},
+        {"pelvis", "root", {}},
+        {"spine_01", "pelvis", {}},
+        {"clavicle_r", "spine_01", {}},
+        {"upperarm_r", "clavicle_r", {}},
+        {"lowerarm_r", "upperarm_r", {}},
+        {"hand_r", "lowerarm_r", {}},
+        {"index_01_r", "hand_r", {}},
+        {"clavicle_l", "spine_01", {}},
+        {"upperarm_l", "clavicle_l", {}},
+        {"lowerarm_l", "upperarm_l", {}},
+        {"hand_l", "lowerarm_l", {}}
+    };
+
+    const auto elbow =
+        sarx::make_elbow_strike_capability(
+            "Elbow_Right",
+            sarx::ActionSide::Right);
+
+    const auto plan =
+        sarx::build_action_authority_plan(
+            joints,
+            elbow,
+            {"hand_r"});
+
+    auto source_for =
+        [&](const std::string& joint) {
+
+            const auto found =
+                std::find_if(
+                    plan.joints.begin(),
+                    plan.joints.end(),
+                    [&](const sarx::JointAuthorityAssignment& assignment) {
+                        return assignment.joint == joint;
+                    });
+
+            return found == plan.joints.end()
+                ? sarx::AnimationAuthoritySource::Disabled
+                : found->source;
+        };
+
+    check(
+        source_for("root")
+            == sarx::AnimationAuthoritySource::BaseAnimation
+            && source_for("spine_01")
+            == sarx::AnimationAuthoritySource::BaseAnimation,
+        "torso/root should remain on the base punch during arm substitution");
+
+    check(
+        source_for("clavicle_r")
+            == sarx::AnimationAuthoritySource::ReplacementAnimation
+            && source_for("upperarm_r")
+            == sarx::AnimationAuthoritySource::ReplacementAnimation
+            && source_for("lowerarm_r")
+            == sarx::AnimationAuthoritySource::ReplacementAnimation,
+        "surviving right arm chain should be owned by the elbow replacement");
+
+    check(
+        source_for("hand_r")
+            == sarx::AnimationAuthoritySource::Physics
+            && source_for("index_01_r")
+            == sarx::AnimationAuthoritySource::Physics,
+        "detached hand and finger descendants must remain under physics authority");
+
+    check(
+        source_for("upperarm_l")
+            == sarx::AnimationAuthoritySource::BaseAnimation
+            && source_for("hand_l")
+            == sarx::AnimationAuthoritySource::BaseAnimation,
+        "healthy opposite arm should keep the original base-animation authority");
+}
+
+void test_action_local_pose_compositor_replaces_only_authorized_chain() {
+    const std::vector<sarx::CharacterJointInfo> joints = {
+        {"root", "", {}},
+        {"spine_01", "root", {}},
+        {"upperarm_r", "spine_01", {}},
+        {"lowerarm_r", "upperarm_r", {}},
+        {"hand_r", "lowerarm_r", {}}
+    };
+
+    const auto elbow =
+        sarx::make_elbow_strike_capability(
+            "Elbow_Right",
+            sarx::ActionSide::Right);
+
+    const auto authority =
+        sarx::build_action_authority_plan(
+            joints,
+            elbow,
+            {"hand_r"});
+
+    std::vector<sarx::CharacterNodeLocalPose> base = {
+        {"root", "", {}, {0.0, 0.0, 0.0, 1.0}, {1.0, 1.0, 1.0}},
+        {"spine_01", "root", {}, {0.0, 0.0, 0.0, 1.0}, {1.0, 1.0, 1.0}},
+        {"upperarm_r", "spine_01", {}, {0.0, 0.0, 0.0, 1.0}, {1.0, 1.0, 1.0}},
+        {"lowerarm_r", "upperarm_r", {}, {0.0, 0.0, 0.0, 1.0}, {1.0, 1.0, 1.0}},
+        {"hand_r", "lowerarm_r", {}, {0.0, 0.0, 0.0, 1.0}, {1.0, 1.0, 1.0}}
+    };
+
+    auto replacement = base;
+
+    const double s =
+        std::sqrt(0.5);
+
+    replacement[2].rotation =
+        {0.0, 0.0, s, s};
+
+    replacement[3].rotation =
+        {0.0, s, 0.0, s};
+
+    replacement[4].rotation =
+        {s, 0.0, 0.0, s};
+
+    const auto composed =
+        sarx::compose_action_local_poses(
+            base,
+            replacement,
+            authority,
+            1.0);
+
+    auto rotation_for =
+        [&](const std::string& joint) {
+
+            const auto found =
+                std::find_if(
+                    composed.begin(),
+                    composed.end(),
+                    [&](const sarx::CharacterNodeLocalPose& pose) {
+                        return pose.name == joint;
+                    });
+
+            return found == composed.end()
+                ? std::array<double, 4>{
+                    0.0, 0.0, 0.0, 0.0}
+                : found->rotation;
+        };
+
+    const auto spine =
+        rotation_for("spine_01");
+
+    const auto upperarm =
+        rotation_for("upperarm_r");
+
+    const auto lowerarm =
+        rotation_for("lowerarm_r");
+
+    const auto hand =
+        rotation_for("hand_r");
+
+    check(
+        std::abs(spine[3] - 1.0) < 1e-9,
+        "base torso rotation must survive regional action composition");
+
+    check(
+        std::abs(upperarm[2] - s) < 1e-9
+            && std::abs(upperarm[3] - s) < 1e-9,
+        "replacement animation should own the authorized upper arm");
+
+    check(
+        std::abs(lowerarm[1] - s) < 1e-9
+            && std::abs(lowerarm[3] - s) < 1e-9,
+        "replacement animation should own the authorized lower arm");
+
+    check(
+        std::abs(hand[0]) < 1e-9
+            && std::abs(hand[3] - 1.0) < 1e-9,
+        "physics-owned detached hand must not inherit replacement animation");
+}
+
 void test_humanoid_shoulder_cut_detaches_arm_cleanly() {
     auto fixture = sarx::build_humanoid_fixture();
     DamageSystem damage;
@@ -1640,6 +2492,539 @@ void test_humanoid_shoulder_cut_detaches_arm_cleanly() {
 
 } // namespace
 
+std::vector<sarx::AnatomicalAvailability> intact_upper_body() {
+    return {
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"hand_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100},
+        {"hand_r", 100, 100}
+    };
+}
+
+void set_attached(
+    std::vector<sarx::AnatomicalAvailability>& anatomy,
+    const std::string& region,
+    std::size_t attached) {
+
+    for (auto& entry : anatomy) {
+        if (entry.region == region) {
+            entry.attached_voxels = attached;
+        }
+    }
+}
+
+const sarx::ActionCandidateScore* trace_entry(
+    const sarx::ActionSubstitutionPlan& plan,
+    sarx::ActionFamily family,
+    sarx::ActionSide side) {
+
+    for (const auto& entry : plan.trace) {
+        if (entry.capability.family == family
+            && entry.capability.side == side) {
+            return &entry;
+        }
+    }
+    return nullptr;
+}
+
+sarx::ActionCapability library_action(
+    sarx::ActionFamily family,
+    sarx::ActionSide side) {
+
+    for (const auto& capability
+         : sarx::quaternius_attack_action_library()) {
+        if (capability.family == family
+            && capability.side == side) {
+            return capability;
+        }
+    }
+    return {};
+}
+
+void test_attack_library_binds_audited_clips_and_blocks_uncertified_elbows() {
+    const auto library =
+        sarx::quaternius_attack_action_library();
+
+    std::size_t available = 0;
+    std::size_t elbows = 0;
+
+    for (const auto& capability : library) {
+        if (capability.authored_motion_available) {
+            ++available;
+            check(
+                capability.family == sarx::ActionFamily::Punch
+                    && !capability.effector_joint.empty(),
+                "only audited Quaternius punches may be executable library entries");
+        }
+        if (capability.family == sarx::ActionFamily::ElbowStrike) {
+            ++elbows;
+            check(
+                !capability.authored_motion_available
+                    && !capability.availability_note.empty(),
+                "elbow slots must stay blocked until an authored clip is certified");
+        }
+    }
+
+    check(
+        available == 2 && elbows == 2,
+        "library must hold Jab/Cross plus both uncertified elbow slots");
+
+    const auto bound =
+        sarx::bind_authored_motion(
+            library_action(
+                sarx::ActionFamily::ElbowStrike,
+                sarx::ActionSide::Left),
+            "Certified_Elbow_Left");
+
+    check(
+        bound.authored_motion_available
+            && bound.motion_id == "Certified_Elbow_Left"
+            && bound.family == sarx::ActionFamily::ElbowStrike
+            && bound.effector_joint == "lowerarm_l",
+        "binding a certified clip must keep the slot's anatomical semantics");
+}
+
+void test_committed_hand_loss_identifies_elbow_but_blocks_uncertified_motion() {
+    auto anatomy = intact_upper_body();
+    set_attached(anatomy, "hand_l", 0);
+
+    const auto jab =
+        library_action(sarx::ActionFamily::Punch, sarx::ActionSide::Left);
+
+    sarx::ActionExecutionState committed;
+    committed.motion_id = jab.motion_id;
+    committed.normalized_phase = 0.16;
+
+    const auto plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            jab,
+            sarx::quaternius_attack_action_library(),
+            anatomy,
+            committed);
+
+    const auto* elbow =
+        trace_entry(plan, sarx::ActionFamily::ElbowStrike, sarx::ActionSide::Left);
+
+    check(
+        elbow
+            && elbow->disposition
+                == sarx::ActionCandidateDisposition::RejectedAuthoredMotionUnavailable
+            && elbow->viability.state != sarx::MotionViability::Invalid,
+        "committed hand loss: left elbow is anatomically viable but has no authored motion");
+
+    check(
+        plan.preferred_blocked_on_authored_motion
+            && plan.preferred_unavailable.capability.family
+                == sarx::ActionFamily::ElbowStrike
+            && plan.preferred_unavailable.capability.side
+                == sarx::ActionSide::Left,
+        "planner must report the same-side elbow as the desired but blocked continuation");
+
+    check(
+        plan.selected.family == sarx::ActionFamily::Punch
+            && plan.selected.side == sarx::ActionSide::Right
+            && plan.selected.authored_motion_available,
+        "without a certified elbow the executable fallback is the opposite Cross, never a fake elbow");
+}
+
+void test_precommit_hand_loss_prefers_opposite_hand_without_blocked_elbow() {
+    auto anatomy = intact_upper_body();
+    set_attached(anatomy, "hand_l", 0);
+
+    const auto jab =
+        library_action(sarx::ActionFamily::Punch, sarx::ActionSide::Left);
+
+    sarx::ActionExecutionState early;
+    early.motion_id = jab.motion_id;
+    early.normalized_phase = 0.02;
+
+    auto library = sarx::quaternius_attack_action_library();
+    for (auto& capability : library) {
+        if (capability.family == sarx::ActionFamily::ElbowStrike) {
+            capability = sarx::bind_authored_motion(
+                capability, capability.motion_id + "_Bound");
+        }
+    }
+
+    const auto plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            jab,
+            library,
+            anatomy,
+            early);
+
+    check(
+        plan.selected.family == sarx::ActionFamily::Punch
+            && plan.selected.side == sarx::ActionSide::Right
+            && !plan.preferred_blocked_on_authored_motion,
+        "pre-commit hand loss prefers the healthy opposite hand even when an elbow is bound");
+
+    sarx::ActionExecutionState committed = early;
+    committed.normalized_phase = 0.16;
+
+    const auto committed_plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            jab,
+            library,
+            anatomy,
+            committed);
+
+    check(
+        committed_plan.selected.family == sarx::ActionFamily::ElbowStrike
+            && committed_plan.selected.side == sarx::ActionSide::Left,
+        "once bound, a committed hand loss selects the same-side elbow (mechanical E1-A integration)");
+}
+
+void test_whole_arm_loss_rejects_both_same_side_chains_with_reasons() {
+    for (const auto side : {sarx::ActionSide::Left, sarx::ActionSide::Right}) {
+        const bool left = side == sarx::ActionSide::Left;
+        const std::string s = left ? "_l" : "_r";
+
+        auto anatomy = intact_upper_body();
+        set_attached(anatomy, "upperarm" + s, 5);
+        set_attached(anatomy, "lowerarm" + s, 0);
+        set_attached(anatomy, "hand" + s, 0);
+
+        const auto punch =
+            library_action(sarx::ActionFamily::Punch, side);
+
+        auto library = sarx::quaternius_attack_action_library();
+        for (auto& capability : library) {
+            if (capability.family == sarx::ActionFamily::ElbowStrike) {
+                capability = sarx::bind_authored_motion(
+                    capability, capability.motion_id + "_Bound");
+            }
+        }
+
+        sarx::ActionExecutionState committed;
+        committed.motion_id = punch.motion_id;
+        committed.normalized_phase = 0.16;
+
+        const auto plan =
+            sarx::plan_action_substitution(
+                sarx::BehavioralIntent::Attack,
+                punch,
+                library,
+                anatomy,
+                committed);
+
+        const auto* elbow =
+            trace_entry(plan, sarx::ActionFamily::ElbowStrike, side);
+
+        check(
+            elbow
+                && elbow->disposition
+                    == sarx::ActionCandidateDisposition::RejectedAnatomy
+                && std::find(
+                       elbow->viability.failed_regions.begin(),
+                       elbow->viability.failed_regions.end(),
+                       "upperarm" + s)
+                    != elbow->viability.failed_regions.end(),
+            "whole-arm loss rejects the same-side elbow for missing upper arm, even when bound");
+
+        check(
+            plan.selected.family == sarx::ActionFamily::Punch
+                && plan.selected.side
+                    == (left ? sarx::ActionSide::Right : sarx::ActionSide::Left),
+            "whole-arm loss selects the opposite healthy punch (side-symmetric)");
+    }
+}
+
+void test_elbow_viability_boundary_is_driven_by_surviving_forearm() {
+    for (const auto side : {sarx::ActionSide::Left, sarx::ActionSide::Right}) {
+        const std::string s =
+            side == sarx::ActionSide::Left ? "_l" : "_r";
+
+        const auto elbow =
+            sarx::make_elbow_strike_capability("Elbow" + s, side);
+
+        double requirement = -1.0;
+        for (const auto& r : elbow.required_regions) {
+            if (r.region == "lowerarm" + s) {
+                requirement = r.minimum_attached_fraction;
+            }
+        }
+        check(
+            std::abs(requirement - 0.15) < 1e-12,
+            "elbow lower-arm requirement must remain the audited 15% proximal stump");
+
+        auto at = intact_upper_body();
+        set_attached(at, "hand" + s, 0);
+        set_attached(at, "lowerarm" + s, 15);
+
+        auto below = at;
+        set_attached(below, "lowerarm" + s, 14);
+
+        check(
+            sarx::evaluate_action_viability(elbow, at).state
+                != sarx::MotionViability::Invalid,
+            "exactly 15/100 surviving forearm voxels keeps the elbow viable");
+
+        check(
+            sarx::evaluate_action_viability(elbow, below).state
+                == sarx::MotionViability::Invalid,
+            "14/100 surviving forearm voxels invalidates the elbow");
+
+        // Damage elsewhere on the same arm, with the chain intact, must not
+        // invalidate the elbow: viability is anatomical, not "arm damaged".
+        auto damaged_but_connected = intact_upper_body();
+        set_attached(damaged_but_connected, "hand" + s, 0);
+        set_attached(damaged_but_connected, "upperarm" + s, 70);
+        set_attached(damaged_but_connected, "lowerarm" + s, 40);
+
+        check(
+            sarx::evaluate_action_viability(elbow, damaged_but_connected).state
+                != sarx::MotionViability::Invalid,
+            "a damaged but sufficient elbow chain stays viable");
+    }
+}
+
+void test_no_surviving_attack_chain_fails_intent_safely() {
+    auto anatomy = intact_upper_body();
+    for (const auto* region :
+         {"upperarm_l", "lowerarm_l", "hand_l",
+          "upperarm_r", "lowerarm_r", "hand_r"}) {
+        set_attached(anatomy, region, 0);
+    }
+
+    auto library = sarx::quaternius_attack_action_library();
+    for (auto& capability : library) {
+        capability.authored_motion_available = true;
+    }
+
+    const auto jab =
+        library_action(sarx::ActionFamily::Punch, sarx::ActionSide::Left);
+
+    sarx::ActionExecutionState committed;
+    committed.motion_id = jab.motion_id;
+    committed.normalized_phase = 0.2;
+
+    const auto plan =
+        sarx::plan_action_substitution(
+            sarx::BehavioralIntent::Attack,
+            jab,
+            library,
+            anatomy,
+            committed);
+
+    check(
+        plan.transition_required
+            && plan.intent_failed
+            && plan.selected.motion_id.empty()
+            && plan.selected.family == sarx::ActionFamily::Unknown
+            && plan.candidates.empty(),
+        "no surviving upper-limb chain must fail intent without selecting any strike");
+
+    for (const auto& entry : plan.trace) {
+        check(
+            entry.disposition
+                    == sarx::ActionCandidateDisposition::RejectedAnatomy
+                || entry.disposition
+                    == sarx::ActionCandidateDisposition::RejectedCurrentAction,
+            "every candidate must be rejected for anatomy when both arms are gone");
+    }
+
+    sarx::ActionExecutionController controller(
+        sarx::BehavioralIntent::Attack, jab, library);
+
+    check(
+        controller.update(1, anatomy, 0.2)
+            && controller.status()
+                == sarx::ActionExecutionController::Status::IntentFailed
+            && controller.active().motion_id.empty(),
+        "controller must fail the intent safely instead of animating a phantom limb");
+
+    check(
+        !controller.update(2, intact_upper_body(), 0.0)
+            && controller.active().motion_id.empty(),
+        "a failed intent must not be resurrected by restored anatomy data");
+}
+
+void test_second_injury_replans_the_substitute() {
+    auto library = sarx::quaternius_attack_action_library();
+    for (auto& capability : library) {
+        if (capability.family == sarx::ActionFamily::ElbowStrike) {
+            capability = sarx::bind_authored_motion(
+                capability, capability.motion_id + "_Bound");
+        }
+    }
+
+    const auto jab =
+        library_action(sarx::ActionFamily::Punch, sarx::ActionSide::Left);
+
+    sarx::ActionExecutionController controller(
+        sarx::BehavioralIntent::Attack, jab, library);
+
+    auto anatomy = intact_upper_body();
+
+    check(
+        !controller.update(0, anatomy, 0.0)
+            && controller.active().motion_id == jab.motion_id,
+        "intact anatomy keeps the original action");
+
+    // First injury: committed left-hand loss -> left elbow.
+    set_attached(anatomy, "hand_l", 0);
+
+    check(
+        controller.update(5, anatomy, 0.16)
+            && controller.active().family == sarx::ActionFamily::ElbowStrike
+            && controller.active().side == sarx::ActionSide::Left,
+        "first injury substitutes the same-side elbow");
+
+    // Second injury during the elbow: forearm destroyed below the stump
+    // threshold -> the elbow is invalid, replan to the right Cross.
+    set_attached(anatomy, "lowerarm_l", 5);
+
+    check(
+        controller.update(9, anatomy, 0.3)
+            && controller.active().family == sarx::ActionFamily::Punch
+            && controller.active().side == sarx::ActionSide::Right,
+        "second injury invalidates the substitute and replans to the opposite punch");
+
+    // Third injury: right hand gone mid-Cross -> right elbow (bound).
+    set_attached(anatomy, "hand_r", 0);
+
+    check(
+        controller.update(12, anatomy, 0.2)
+            && controller.active().family == sarx::ActionFamily::ElbowStrike
+            && controller.active().side == sarx::ActionSide::Right,
+        "third injury can substitute again; substitution is not single-shot");
+
+    check(
+        controller.transitions().size() == 3
+            && controller.transitions()[1].from_motion
+                == library_action(
+                       sarx::ActionFamily::ElbowStrike,
+                       sarx::ActionSide::Left).motion_id + "_Bound",
+        "every re-plan is recorded with its source action");
+
+    for (const auto& transition : controller.transitions()) {
+        check(
+            transition.to_motion != jab.motion_id,
+            "an action abandoned for anatomy is never reselected");
+    }
+}
+
+void test_physics_hold_blocks_base_and_replacement_on_detached_joints() {
+    const std::vector<sarx::CharacterJointInfo> joints = {
+        {"root", "", {}},
+        {"pelvis", "root", {}},
+        {"upperarm_l", "pelvis", {}},
+        {"lowerarm_l", "upperarm_l", {}},
+        {"hand_l", "lowerarm_l", {}},
+        {"index_01_l", "hand_l", {}},
+        {"upperarm_r", "pelvis", {}},
+        {"hand_r", "upperarm_r", {}}
+    };
+
+    auto cross =
+        sarx::make_hand_punch_capability("Cross", sarx::ActionSide::Right);
+    cross.authority_joint_roots = {"pelvis"};
+
+    const auto plan =
+        sarx::build_action_authority_plan(joints, cross, {"hand_l"});
+
+    check(
+        sarx::authority_source_for(plan, "hand_l")
+                == sarx::AnimationAuthoritySource::Physics
+            && sarx::authority_source_for(plan, "index_01_l")
+                == sarx::AnimationAuthoritySource::Physics
+            && sarx::authority_source_for(plan, "lowerarm_l")
+                == sarx::AnimationAuthoritySource::ReplacementAnimation
+            && sarx::authority_source_for(plan, "root")
+                == sarx::AnimationAuthoritySource::BaseAnimation,
+        "physics precedence must survive a replacement root that contains the detached branch");
+
+    auto pose_set = [&](double angle) {
+        std::vector<sarx::CharacterNodeLocalPose> poses;
+        for (const auto& joint : joints) {
+            sarx::CharacterNodeLocalPose pose;
+            pose.name = joint.name;
+            pose.parent = joint.parent;
+            pose.translation = {angle, 0.0, 0.0};
+            pose.rotation = {std::sin(angle * 0.5), 0.0, 0.0, std::cos(angle * 0.5)};
+            poses.push_back(pose);
+        }
+        return poses;
+    };
+
+    const auto hold = pose_set(0.1);
+
+    for (int step = 0; step < 5; ++step) {
+        const auto composed =
+            sarx::compose_action_local_poses(
+                pose_set(0.3 + 0.2 * step),
+                pose_set(-0.4 - 0.3 * step),
+                plan,
+                step == 0 ? 0.5 : 1.0,
+                hold);
+
+        for (std::size_t i = 0; i < composed.size(); ++i) {
+            if (sarx::authority_source_for(plan, composed[i].name)
+                != sarx::AnimationAuthoritySource::Physics) {
+                continue;
+            }
+            check(
+                composed[i].rotation == hold[i].rotation
+                    && composed[i].translation.x == hold[i].translation.x,
+                "detached joints must keep the detachment hold pose, never base or replacement channels");
+        }
+    }
+}
+
+void test_attack_capability_matrix_over_representative_injuries() {
+    struct Case {
+        const char* label;
+        std::vector<std::pair<const char*, std::size_t>> damage;
+        bool left_punch;
+        bool left_elbow;
+        bool right_punch;
+        bool right_elbow;
+    };
+
+    const std::vector<Case> cases = {
+        {"intact", {}, true, true, true, true},
+        {"left hand lost", {{"hand_l", 0}}, false, true, true, true},
+        {"left arm lost", {{"hand_l", 0}, {"lowerarm_l", 0}, {"upperarm_l", 5}},
+         false, false, true, true},
+        {"both hands lost", {{"hand_l", 0}, {"hand_r", 0}}, false, true, false, true},
+        {"all arms lost",
+         {{"hand_l", 0}, {"lowerarm_l", 0}, {"upperarm_l", 0},
+          {"hand_r", 0}, {"lowerarm_r", 0}, {"upperarm_r", 0}},
+         false, false, false, false}
+    };
+
+    for (const auto& c : cases) {
+        auto anatomy = intact_upper_body();
+        for (const auto& [region, attached] : c.damage) {
+            set_attached(anatomy, region, attached);
+        }
+
+        auto viable = [&](sarx::ActionFamily family, sarx::ActionSide side) {
+            return sarx::evaluate_action_viability(
+                       library_action(family, side), anatomy).state
+                != sarx::MotionViability::Invalid;
+        };
+
+        check(
+            viable(sarx::ActionFamily::Punch, sarx::ActionSide::Left) == c.left_punch
+                && viable(sarx::ActionFamily::ElbowStrike, sarx::ActionSide::Left)
+                    == c.left_elbow
+                && viable(sarx::ActionFamily::Punch, sarx::ActionSide::Right)
+                    == c.right_punch
+                && viable(sarx::ActionFamily::ElbowStrike, sarx::ActionSide::Right)
+                    == c.right_elbow,
+            std::string("attack capability matrix mismatch: ") + c.label);
+    }
+}
+
 int main() {
     test_compliant_animation_target();
     test_progressive_structural_damage();
@@ -1678,6 +3063,25 @@ int main() {
     test_adaptive_domain_closes_over_detached_free_island();
     test_plane_cut_cleanly_separates_generated_volume();
     test_humanoid_fixture_is_connected_and_shaped();
+    test_detached_articulation_generalizes_passive_joints();
+    test_motion_viability_rejects_leg_loss_but_allows_hand_loss();
+    test_motion_recovery_selects_fall_without_rewriting_intent();
+    test_grounded_recovery_selects_kneel_and_defers_locomotion();
+    test_grounded_recovery_getup_requires_intact_biped();
+    test_authored_injury_motion_replaces_walk_after_foot_loss();
+    test_quaternius_punch_semantics_are_explicit();
+    test_attack_capability_distinguishes_hand_elbow_and_shoulder_loss();
+    test_attack_authority_masks_detached_hand_from_replacement_animation();
+    test_action_local_pose_compositor_replaces_only_authorized_chain();
+    test_attack_library_binds_audited_clips_and_blocks_uncertified_elbows();
+    test_committed_hand_loss_identifies_elbow_but_blocks_uncertified_motion();
+    test_precommit_hand_loss_prefers_opposite_hand_without_blocked_elbow();
+    test_whole_arm_loss_rejects_both_same_side_chains_with_reasons();
+    test_elbow_viability_boundary_is_driven_by_surviving_forearm();
+    test_no_surviving_attack_chain_fails_intent_safely();
+    test_second_injury_replans_the_substitute();
+    test_physics_hold_blocks_base_and_replacement_on_detached_joints();
+    test_attack_capability_matrix_over_representative_injuries();
     test_humanoid_shoulder_cut_detaches_arm_cleanly();
 
     if (failures != 0) {

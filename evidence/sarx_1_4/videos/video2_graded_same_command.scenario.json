@@ -1,0 +1,67 @@
+{
+  "name": "video2_graded_same_command",
+  "purpose": "one walk command, four successive crushes of the same knee extensor",
+  "schema": "../assets/anatomy/quaternius_humanoid.json",
+  "duration": 9.5,
+  "fps": 60,
+  "seed": 0,
+  "events": [
+    {
+      "t": 0.3,
+      "label": "walk",
+      "intent": {
+        "kind": "walk",
+        "speed": 1,
+        "turn_rate": 0
+      }
+    },
+    {
+      "t": 2,
+      "label": "crush left_knee 150 J",
+      "damage": {
+        "type": "crush",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "offset": [0, 0, 0.05],
+        "radius": 0.07,
+        "energy": 150
+      }
+    },
+    {
+      "t": 3.6,
+      "label": "crush left_knee 150 J",
+      "damage": {
+        "type": "crush",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "offset": [0, 0, 0.05],
+        "radius": 0.07,
+        "energy": 150
+      }
+    },
+    {
+      "t": 5.2,
+      "label": "crush left_knee 150 J",
+      "damage": {
+        "type": "crush",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "offset": [0, 0, 0.05],
+        "radius": 0.07,
+        "energy": 150
+      }
+    },
+    {
+      "t": 6.8,
+      "label": "crush left_knee 200 J",
+      "damage": {
+        "type": "crush",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "offset": [0, 0, 0.05],
+        "radius": 0.07,
+        "energy": 200
+      }
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+voxel 0.020 m: 8004 voxels, 64032 particles, 21085 bonds, 70.7 kg, build 22.2 ms
+  intact   avg   0.701 ms  p95   0.886 ms  max   1.666 ms  dynamic voxels (max) 0 / 8004
+  wounded  avg   4.725 ms  p95   5.533 ms  max  13.967 ms  dynamic voxels (max) 1036 / 8004
+  dynamic  avg  14.712 ms  p95  17.813 ms  max  22.828 ms  dynamic voxels (max) 8004 / 8004
+  corpse   avg  12.900 ms  p95  18.463 ms  max  30.094 ms  dynamic voxels (max) 8004 / 8004
+  corpse after 240 frames: 8004 voxels still simulated (rest asleep)

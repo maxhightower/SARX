@@ -1,0 +1,17 @@
+## v04b origin/research/v0-breakable-animation b50f8ce488fa4c2574a13c7f4acb6365da37a3a6
+configure_exit=0
+build_exit=0
+ 1/11 Test  #1: sarx_tests ............................   Passed    0.01 sec
+ 2/11 Test  #2: sarx_demo_smoke .......................   Passed    0.01 sec
+ 3/11 Test  #3: sarx_humanoid_demo_smoke ..............   Passed    0.03 sec
+ 4/11 Test  #4: sarx_real_character_walk_smoke ........   Passed    0.05 sec
+ 5/11 Test  #5: sarx_real_character_severance_smoke ...   Passed    0.06 sec
+ 6/11 Test  #6: sarx_real_character_all_clips .........   Passed    0.11 sec
+ 7/11 Test  #7: sarx_real_branch_upperarm_l ...........   Passed    0.03 sec
+ 8/11 Test  #8: sarx_real_branch_upperarm_r ...........   Passed    0.03 sec
+ 9/11 Test  #9: sarx_real_branch_lowerarm_r ...........   Passed    0.03 sec
+10/11 Test #10: sarx_real_branch_thigh_l ..............   Passed    0.03 sec
+11/11 Test #11: sarx_real_branch_calf_r ...............   Passed    0.03 sec
+100% tests passed, 0 tests failed out of 11
+Total Test time (real) =   0.42 sec
+ctest_exit=0

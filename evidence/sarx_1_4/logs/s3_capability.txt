@@ -1,0 +1,35 @@
+S3-A intact   38 modelled actuators at capacity 1.00, 4 Unknown (fail closed) at h=0.025
+S3-A graded   left_knee_flexion-: 2/9 load bonds parted -> capacity 0.778 (expected 0.778) degraded integrity 0.99 connected 87/88 | left_knee_flexion+ capacity 1.00
+S3-A graded   left_knee_flexion-: 5/9 load bonds parted -> capacity 0.444 (expected 0.444) degraded integrity 0.97 connected 87/88 | left_knee_flexion+ capacity 1.00
+S3-A graded   left_knee_flexion-: 7/9 load bonds parted -> capacity 0.222 (expected 0.222) degraded integrity 0.96 connected 87/88 | left_knee_flexion+ capacity 1.00
+S3-A graded   left_knee_flexion-: 9/9 load bonds parted -> capacity 0.000 (expected 0.000) invalid  integrity 0.94 connected 0/88 | left_knee_flexion+ capacity 1.00
+S3-A hp       left_knee_flexion-: every load bond at 50% hit points -> capacity 0.500
+S3-A severed  left_leg: invalid reach 0.00 effector 0% | walk invalid | stand invalid
+S3-A intact   42 modelled actuators at capacity 1.00, 0 Unknown (fail closed) at h=0.025
+S3-A graded   knee_L_bend-: 2/7 load bonds parted -> capacity 0.714 (expected 0.714) degraded integrity 0.98 connected 77/77 | knee_L_bend+ capacity 1.00
+S3-A graded   knee_L_bend-: 4/7 load bonds parted -> capacity 0.429 (expected 0.429) degraded integrity 0.97 connected 77/77 | knee_L_bend+ capacity 1.00
+S3-A graded   knee_L_bend-: 5/7 load bonds parted -> capacity 0.286 (expected 0.286) degraded integrity 0.96 connected 77/77 | knee_L_bend+ capacity 1.00
+S3-A graded   knee_L_bend-: 7/7 load bonds parted -> capacity 0.000 (expected 0.000) invalid  integrity 0.94 connected 0/77 | knee_L_bend+ capacity 1.00
+S3-A hp       knee_L_bend-: every load bond at 50% hit points -> capacity 0.500
+S3-A severed  leg_L: invalid reach 0.00 effector 0% | walk invalid | stand invalid
+S3-B command: raise both arms to horizontal holding 10 kg in each hand; left deltoid crushed with increasing energy
+S3-B   energy  capacity  budget[Nm]  peak|tau|  load@end  final[deg]  error[deg]  right_final[deg]  left_elbow[deg]
+S3-B        0     1.000        85.0       85.0     -61.3        0.00       -0.00              0.00             0.00
+S3-B       60     0.872        74.1       74.1     -61.3       -0.00        0.00              0.00             0.00
+S3-B      120     0.744        63.2       63.2     -61.3        0.00       -0.00              0.00             0.00
+S3-B      180     0.616        52.4       52.4     -53.9      -27.70       27.70              0.00             0.00
+S3-B      260     0.445        37.9       37.9     -38.8      -50.10       50.10              0.00             0.00
+S3-B      400     0.147        12.5       12.5     -11.7      -78.23       78.23              0.00             0.00
+S3-C same impact, different site/material (capability read back through evaluate() only)
+S3-C   thigh front (crush)    muscle=  0 tendon= 0 bone=  0 skin=  0 parted | support L leg 0.95 | left_knee_flexion+ -0.09 left_knee_flexion- -0.54
+S3-C   thigh back  (crush)    muscle=  0 tendon= 0 bone=  0 skin=  0 parted | support L leg 0.95 | left_knee_flexion+ -0.58 left_knee_flexion- -0.03
+S3-C   shin front  (crush)    muscle= 12 tendon= 0 bone=  0 skin= 31 parted | support L leg 0.83 | (no actuator change > 0.02)
+S3-C   upper arm   (crush)    muscle=  0 tendon= 0 bone=  0 skin=  0 parted | support L leg 1.00 | left_elbow_flexion+ -0.93 left_elbow_flexion- -0.93
+S3-C   thigh muscle (bullet)  muscle=  0 tendon= 0 bone=  0 skin=  0 parted | support L leg 1.00 | (no actuator change > 0.02)
+S3-C   femur       (bullet)   muscle=  0 tendon= 0 bone=  0 skin=  0 parted | support L leg 0.00 | left_knee_flexion+ -1.00 left_knee_flexion- -1.00
+S3-C   bullet through muscle: spent 62 J, 7 voxels destroyed, exited | through femur: spent 441 J, 8 voxels destroyed, exited
+S3-D repeated  4 injuries while walking: capacity drops observed=8, replans=4, final mode=walk, right knee extensor 0.41, left arm invalid
+S3-D replay    state digest f910ef862255ec00 == f910ef862255ec00
+S3-E symmetry  mirrored thigh crush: left extensor 0.564, right extensor 0.564
+S3-E hysteresis reach with payload: new commit refused from 18.0 kg, an action under way aborts from 21.0 kg (band of 6 half-kg steps)
+SARX-3 capability tests: all 539 checks passed

@@ -1,0 +1,10 @@
+schema	voxel_m	voxels	scene	frames	control_ms_median	control_ms_p95	physics_ms_median	physics_ms_p95	dynamic_voxels_median	dynamic_voxels_max	islands
+sarx_brawler	0.025	5628	intact_walk	211	0.034	0.049	0.994	1.246	0	0	1
+sarx_brawler	0.025	5628	damaged_walk	174	0.034	0.051	1.837	2.207	225	225	1
+sarx_brawler	0.025	5628	dynamic_fall	114	0.000	0.001	31.874	41.512	5628	5628	3
+sarx_brawler	0.025	5628	settled_sleeping	91	0.032	0.047	1.792	2.353	49	49	2
+
+schema	entities	voxels_total	scene	frames	frame_ms_median	frame_ms_p95	per_entity_ms_median
+sarx_brawler	1	5628	intact_walk	150	1.598	1.824	1.598
+sarx_brawler	10	56280	intact_walk	150	12.682	18.943	1.268
+sarx_brawler	50	281400	intact_walk	150	63.757	90.249	1.275

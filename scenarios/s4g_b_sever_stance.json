@@ -1,0 +1,29 @@
+{
+ "name": "s4g_b_sever_stance",
+ "purpose": "complete loss of the supporting leg while walking",
+ "schema": "../assets/anatomy/sarx_brawler.json",
+ "duration": 5.5,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 2.6,
+   "label": "sever at knee_L",
+   "damage": {
+    "type": "sever",
+    "articulation": "knee_L",
+    "along": -0.5,
+    "radius": 0.16
+   }
+  }
+ ]
+}

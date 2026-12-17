@@ -1,0 +1,10 @@
+m2e1c done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 18 ctest_exit=0 
+v05 done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 13 ctest_exit=0 
+townward done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 18 ctest_exit=0 
+v04b done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 11 ctest_exit=0 
+m1 done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 16 ctest_exit=0 
+m2_1 done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 16 ctest_exit=0 
+m2c done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 16 ctest_exit=0 
+m2d1 done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 16 ctest_exit=0 
+m2e1_pr8 done: configure_exit=0 build_exit=0 100% tests passed, 0 tests failed out of 16 ctest_exit=0 
+ALLDONE

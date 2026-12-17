@@ -1,0 +1,40 @@
+{
+ "name": "s4d_q_reach_partial_e320",
+ "purpose": "partial shoulder impairment during a loaded reach; no longer feasible with that arm",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 5.5,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.5,
+   "label": "reach",
+   "intent": {
+    "kind": "reach",
+    "target": [
+     0.0,
+     0.4,
+     0.33
+    ],
+    "arm": "right_arm",
+    "payload": 15
+   }
+  },
+  {
+   "t": 0.9,
+   "label": "crush right_shoulder 320 J",
+   "damage": {
+    "type": "crush",
+    "articulation": "right_shoulder",
+    "along": 0.05,
+    "offset": [
+     0,
+     0.05,
+     0.03
+    ],
+    "radius": 0.07,
+    "energy": 320
+   }
+  }
+ ]
+}

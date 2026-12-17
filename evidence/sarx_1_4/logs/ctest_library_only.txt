@@ -1,0 +1,9 @@
+Total Test time (real) =  28.55 sec
+
+The following tests FAILED:
+	  9 - sarx_s4_B (Failed)
+	 14 - sarx_s4_G (Failed)
+	 16 - sarx_s2b_skin_error_gate (Failed)
+Errors while running CTest
+Output from these tests are in: /tmp/consumer/build/Testing/Temporary/LastTest.log
+Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.

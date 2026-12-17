@@ -1,0 +1,44 @@
+{
+ "name": "s4g_b_walk_turn_stop",
+ "purpose": "intact locomotion, turn and stop",
+ "schema": "../assets/anatomy/sarx_brawler.json",
+ "duration": 8.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 2.5,
+   "label": "turn",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.4
+   }
+  },
+  {
+   "t": 5.0,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 6.0,
+   "label": "stop",
+   "intent": {
+    "kind": "stand"
+   }
+  }
+ ]
+}

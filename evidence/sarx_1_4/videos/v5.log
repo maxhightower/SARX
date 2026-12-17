@@ -1,0 +1,38 @@
+{
+  "name": "video5_reach_progressive",
+  "frames": 540,
+  "voxels": 5418,
+  "final_mode": "stand",
+  "final_reason": "reach infeasible: right_arm cannot hold the target pose: right_shoulder_twist needs 117% of its torque budget; left_arm already abandoned; ",
+  "action_result": "failed: right_arm cannot hold the target pose: right_shoulder_twist needs 117% of its torque budget; left_arm already abandoned; ",
+  "distance": 0.0254348853,
+  "foot_slip_max": 0,
+  "replans": 3,
+  "state_digest": "341eae0196dc51e4",
+  "timing": {
+    "control_ms_median": 0.0846849997,
+    "control_ms_p95": 0.201446,
+    "physics_ms_median": 5.944625,
+    "physics_ms_p95": 39.561548
+  }
+}
+
+    0.500 intent  reach
+    0.517 reach   commit right_arm (utilisation 68%, distance 0.43 m)
+    0.517 mode    reach: reaching with right_arm
+    0.917 replan  left_leg stride 1.00 knee reserve 1.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm degraded motor 0.58; stand crouch 0.012 m
+    1.883 reach   reached with right_arm (error 0.012 m, 1.37 s)
+    1.883 mode    stand: reach complete
+    3.000 intent  reach
+    3.017 reach   commit left_arm (utilisation 68%, distance 0.43 m) after rejecting: right_arm cannot hold the target pose: right_shoulder_twist needs 89% of its torque budget; 
+    3.017 mode    reach: reaching with left_arm
+    3.417 replan  left_leg stride 1.00 knee reserve 1.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm degraded motor 0.24; stand crouch 0.012 m
+    4.383 reach   reached with left_arm (error 0.012 m, 1.37 s)
+    4.383 mode    stand: reach complete
+    6.000 intent  reach
+    6.017 reach   commit left_arm (utilisation 68%, distance 0.43 m) after rejecting: right_arm cannot hold the target pose: right_shoulder_twist needs 117% of its torque budget; 
+    6.017 mode    reach: reaching with left_arm
+    6.517 replan  left_leg stride 1.00 knee reserve 1.0; right_leg stride 1.00 knee reserve 1.0; left_arm invalid motor 0.00; right_arm degraded motor 0.24; stand crouch 0.012 m
+    6.517 reach   abandon left_arm: left_arm unavailable: effector 0% attached
+    6.517 reach   infeasible: right_arm cannot hold the target pose: right_shoulder_twist needs 117% of its torque budget; left_arm already abandoned; 
+    6.517 mode    stand: reach infeasible: right_arm cannot hold the target pose: right_shoulder_twist needs 117% of its torque budget; left_arm already abandoned; 

@@ -1,0 +1,34 @@
+{
+ "name": "s4e_q_reach_sever_alt",
+ "purpose": "reaching arm lost during a committed reach; the other arm can reach",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 5.5,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.5,
+   "label": "reach",
+   "intent": {
+    "kind": "reach",
+    "target": [
+     0.0,
+     0.4,
+     0.33
+    ],
+    "arm": "right_arm",
+    "payload": 0
+   }
+  },
+  {
+   "t": 0.9,
+   "label": "sever at right_elbow",
+   "damage": {
+    "type": "sever",
+    "articulation": "right_elbow",
+    "along": -0.4,
+    "radius": 0.1
+   }
+  }
+ ]
+}

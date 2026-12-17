@@ -1,0 +1,6 @@
+S4-A s4a_q_walk_turn_stop             final=stand          dist=2.69 m slip=0.005 m replans=0 min_margin=-0.040 min_height=0.96 min_stride=1.00 fell=no result=''
+     reason: stopped
+     heading change during the turn: 0.59 rad (commanded 1.00)
+FAIL: s4a_q_walk_turn_stop: turns by at least 0.6 rad
+SARX-4 acceptance group A: 1 of 10 checks FAILED
+exit 1

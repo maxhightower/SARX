@@ -1,0 +1,27 @@
+S4-G s4g_b_walk_turn_stop             final=stand          dist=3.01 m slip=0.025 m replans=0 min_margin=-0.079 min_height=0.88 min_stride=1.00 fell=no result=''
+     reason: stopped
+     heading change during the turn: 0.59 rad (commanded 1.00)
+FAIL: s4g_b_walk_turn_stop: turns by at least 0.6 rad
+FAIL: s4g_b_walk_turn_stop: balance margin never below the fall threshold
+S4-G s4g_b_knee_e250                  final=walk           dist=2.98 m slip=0.021 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e250_ablation         final=down           dist=1.76 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.80 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 78% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.587; distance after injury: adaptive 1.69 m, ablation 0.47 m
+S4-G s4g_b_knee_e350                  final=walk           dist=2.85 m slip=0.063 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.60 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e350_ablation         final=down           dist=1.70 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.422; distance after injury: adaptive 1.56 m, ablation 0.41 m
+S4-G s4g_b_sever_stance               final=down           dist=0.78 m slip=0.018 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=1.00 fell=yes result=''
+     reason: leg_L lost (effector 0% attached) while bearing weight
+FAIL: s4g_b_sever_stance: motor torque within the directional budget on every frame and DOF
+FAIL: s4g_b_sever_stance: the root ends well below standing height
+     fall began 0.017 s after the injury; final root height 0.61 m (standing 0.61 m); islands 6
+S4-G s4g_b_reach_sever_alt            final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='reached:arm_L'
+     reason: reach complete
+FAIL: s4g_b_reach_sever_alt: the other hand is within 3 cm of the target
+S4-G s4g_b_reach_sever_noalt          final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='failed: arm_R already abandoned; arm_L out of reach: target '
+     reason: reach infeasible: arm_R already abandoned; arm_L out of reach: target 0.70 m from the shoulder, usable length 0.64 m; 
+SARX-4 acceptance group G: 5 of 64 checks FAILED
+exit 1

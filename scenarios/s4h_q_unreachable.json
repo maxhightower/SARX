@@ -1,0 +1,24 @@
+{
+ "name": "s4h_q_unreachable",
+ "purpose": "target beyond either arm",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 3.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.5,
+   "label": "reach",
+   "intent": {
+    "kind": "reach",
+    "target": [
+     0.0,
+     0.4,
+     1.5
+    ],
+    "arm": "right_arm",
+    "payload": 0
+   }
+  }
+ ]
+}

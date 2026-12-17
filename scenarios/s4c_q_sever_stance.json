@@ -1,0 +1,29 @@
+{
+ "name": "s4c_q_sever_stance",
+ "purpose": "complete loss of the supporting leg while walking",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 5.5,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 2.6,
+   "label": "sever at left_knee",
+   "damage": {
+    "type": "sever",
+    "articulation": "left_knee",
+    "along": -0.5,
+    "radius": 0.16
+   }
+  }
+ ]
+}

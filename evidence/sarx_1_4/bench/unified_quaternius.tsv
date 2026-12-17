@@ -1,0 +1,10 @@
+schema	voxel_m	voxels	scene	frames	control_ms_median	control_ms_p95	physics_ms_median	physics_ms_p95	dynamic_voxels_median	dynamic_voxels_max	islands
+quaternius_humanoid	0.025	5418	intact_walk	211	0.043	0.059	0.948	1.064	0	0	1
+quaternius_humanoid	0.025	5418	damaged_walk	174	0.079	0.143	8.277	10.925	295	295	13
+quaternius_humanoid	0.025	5418	dynamic_fall	114	0.001	0.001	40.943	55.119	5418	5418	3
+quaternius_humanoid	0.025	5418	settled_sleeping	91	0.062	0.087	2.622	3.047	36	36	2
+
+schema	entities	voxels_total	scene	frames	frame_ms_median	frame_ms_p95	per_entity_ms_median
+quaternius_humanoid	1	5418	intact_walk	150	1.631	1.927	1.631
+quaternius_humanoid	10	54180	intact_walk	150	10.753	11.681	1.075
+quaternius_humanoid	50	270900	intact_walk	150	56.374	78.469	1.127

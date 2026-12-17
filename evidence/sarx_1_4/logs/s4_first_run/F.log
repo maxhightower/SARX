@@ -1,0 +1,10 @@
+S4-F s4f_q_multi_a                    final=walk           dist=2.75 m slip=0.092 m replans=4 min_margin=-0.034 min_height=0.96 min_stride=0.30 fell=no result=''
+     reason: walking
+     replay: state 6c87e19694c21e02 / 6c87e19694c21e02, 450 frames
+FAIL: s4f_q_multi_a: identical per-frame record on replay
+S4-F s4f_q_multi_b                    final=walk           dist=2.59 m slip=0.016 m replans=4 min_margin=-0.042 min_height=0.96 min_stride=0.30 fell=no result=''
+     reason: walking
+     replay: state fff3f40ec75338cf / fff3f40ec75338cf, 450 frames
+FAIL: s4f_q_multi_b: identical per-frame record on replay
+SARX-4 acceptance group F: 2 of 19 checks FAILED
+exit 1

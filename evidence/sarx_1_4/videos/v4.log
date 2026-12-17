@@ -1,0 +1,26 @@
+{
+  "name": "video4_loss_of_support_fall",
+  "frames": 390,
+  "voxels": 5418,
+  "final_mode": "down",
+  "final_reason": "left_leg lost (effector 0% attached) while bearing weight",
+  "action_result": "",
+  "distance": 0.692959983,
+  "foot_slip_max": 0.00153970387,
+  "replans": 1,
+  "state_digest": "8d08018d64c5da4e",
+  "timing": {
+    "control_ms_median": 0.000905999914,
+    "control_ms_p95": 0.113286001,
+    "physics_ms_median": 37.910514,
+    "physics_ms_p95": 80.936631
+  }
+}
+
+    0.300 intent  walk
+    0.317 mode    walk: walking
+    2.617 replan  left_leg stride 0.00 knee reserve 1.0 (left_leg unusable: effector 0% attached); right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    2.617 gait    step in flight retargeted: stride 0.000 m, root height 0.959 m
+    2.617 fall    left_leg lost (effector 0% attached) while bearing weight
+    2.617 mode    falling: left_leg lost (effector 0% attached) while bearing weight
+    5.133 mode    down: left_leg lost (effector 0% attached) while bearing weight
