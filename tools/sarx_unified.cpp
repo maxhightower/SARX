@@ -16,6 +16,16 @@
 #include <string>
 #include <vector>
 
+#if defined(_WIN32)
+// MSVC spells the POSIX pipe calls with a leading underscore; the frame
+// recorder writes raw RGB, so the pipe must be binary.
+#define SARX_POPEN(command) _popen(command, "wb")
+#define SARX_PCLOSE _pclose
+#else
+#define SARX_POPEN(command) popen(command, "w")
+#define SARX_PCLOSE pclose
+#endif
+
 using namespace sarx;
 
 static int cmd_joints(const std::string& schema_path) {
@@ -162,7 +172,7 @@ static int cmd_run(const std::vector<std::string>& args) {
     if (video) {
         const std::string cmd = "ffmpeg -loglevel error -y -f rawvideo -pix_fmt rgb24 -s " + std::to_string(out_w) + "x" + std::to_string(cam.height)
             + " -r " + std::to_string(static_cast<int>(std::lround(1.0 / sc->dt()))) + " -i - -c:v libx264 -preset medium -crf 20 -pix_fmt yuv420p \"" + stem + ".mp4\"";
-        pipe = popen(cmd.c_str(), "w");
+        pipe = SARX_POPEN(cmd.c_str());
         if (!pipe) throw std::runtime_error("cannot start ffmpeg");
     }
     Vec3 focus = sc->controller().motor().root().position;
@@ -220,7 +230,7 @@ static int cmd_run(const std::vector<std::string>& args) {
         }
         std::fwrite(rgb.data(), 1, rgb.size(), pipe);
     }
-    if (pipe && pclose(pipe) != 0) throw std::runtime_error("ffmpeg failed");
+    if (pipe && SARX_PCLOSE(pipe) != 0) throw std::runtime_error("ffmpeg failed");
     Json summary = sc->summary();
     const std::string doc_text = sc->document().dump();
     summary.set("source_sha", sha).set("scenario_file", path).set("scenario_digest", hex64(fnv1a64(doc_text.data(), doc_text.size())))
