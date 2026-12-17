@@ -5,7 +5,8 @@ on:
     branches:
       - main
       - "research/**"
-      - "claude/sarx-m2e1-**"
+      - "claude/**"
+      - "integration/**"
   pull_request:
 
 jobs:
