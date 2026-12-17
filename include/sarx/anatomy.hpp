@@ -123,6 +123,9 @@ struct AnatomyVoxelDesc {
     std::array<float, 4> weights{0, 0, 0, 0};
     // Multiplier on the tissue tear strain (e.g. slack skin over joints).
     float tear_scale{1.0f};
+    // Voxels with different non-zero groups are never bonded (separate limbs
+    // that merely touch in the rest pose, e.g. the inner thighs). 0 = any.
+    std::uint8_t bond_group{0};
 };
 
 struct AnatomyDesc {
@@ -418,6 +421,7 @@ private:
     std::vector<std::array<std::uint16_t, 4>> joints_;
     std::vector<std::array<float, 4>> weights_;
     std::vector<float> tear_scale_;
+    std::vector<std::uint8_t> bond_group_;
     std::vector<float> rest_cx_, rest_cy_, rest_cz_;
     std::vector<float> target_x_, target_y_, target_z_;
     // Blended (LBS) 3x3 per voxel for corner targets, column-major.

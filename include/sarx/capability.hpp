@@ -163,6 +163,12 @@ public:
     [[nodiscard]] const CapabilityThresholds& thresholds() const { return thresholds_; }
     // Rest voxel ids of an actuator's tissue (for inspection and rendering).
     [[nodiscard]] const std::vector<std::uint32_t>& actuator_voxels(std::size_t actuator) const { return actuators_[actuator].voxels; }
+    [[nodiscard]] std::size_t actuator_count() const { return actuators_.size(); }
+    [[nodiscard]] int find_actuator(const std::string& name) const;
+    // Slice boundaries of an actuator's load path and the rest bonds that
+    // carry load across one of them (inspection / exact-fraction tests).
+    [[nodiscard]] std::size_t actuator_boundaries(std::size_t actuator) const { return actuators_[actuator].rest_cross.size(); }
+    [[nodiscard]] std::vector<std::uint32_t> actuator_boundary_bonds(std::size_t actuator, std::size_t boundary) const;
 
 private:
     struct ActuatorGeometry {
@@ -174,7 +180,7 @@ private:
         std::vector<std::uint32_t> voxels;
         std::vector<std::int32_t> slice;         // per voxel (index-aligned)
         std::vector<std::uint32_t> start, end;   // local indices of end caps
-        struct Cross { std::uint32_t bond; std::uint32_t a, b; std::int32_t boundary; };
+        struct Cross { std::uint32_t bond; std::uint32_t a, b; std::int32_t boundary; bool through{false}; };
         std::vector<Cross> crossings;            // local voxel indices a, b
         std::vector<std::uint32_t> rest_cross;   // per boundary
         std::vector<std::uint32_t> internal_bonds;

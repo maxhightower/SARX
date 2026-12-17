@@ -1114,6 +1114,17 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         out.chains.push_back(std::move(bc));
     }
 
+    // ---- limb bond groups ---------------------------------------------------------
+    // Tissue of two different limbs that touches in the rest pose (inner
+    // thighs, a hand resting on a hip) must not be fused by lattice bonds.
+    for (std::size_t c = 0; c < out.chains.size(); ++c) {
+        const int base = out.articulations[static_cast<std::size_t>(out.chains[c].articulations.front())].joint;
+        for (std::size_t v = 0; v < nv; ++v) {
+            const int pj = desc.voxels[v].joints[0];
+            if (pj == base || rig.is_descendant(pj, base)) desc.voxels[v].bond_group = static_cast<std::uint8_t>(c + 1);
+        }
+    }
+
     // ---- digest -----------------------------------------------------------------
     std::uint64_t dg = fnv1a64(&h, sizeof h);
     for (std::size_t v = 0; v < nv; ++v) {
@@ -1123,6 +1134,7 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         dg = fnv1a64(d.joints.data(), sizeof d.joints, dg);
         dg = fnv1a64(d.weights.data(), sizeof d.weights, dg);
         dg = fnv1a64(&out.voxel_region[v], sizeof(std::uint16_t), dg);
+        dg = fnv1a64(&d.bond_group, 1, dg);
     }
     rep.digest = dg;
     rep.build_ms = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - t_start).count();

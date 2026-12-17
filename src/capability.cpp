@@ -125,6 +125,19 @@ Json CapabilitySnapshot::to_json() const {
     return j;
 }
 
+int CapabilityModel::find_actuator(const std::string& name) const {
+    for (std::size_t i = 0; i < actuators_.size(); ++i)
+        if (actuators_[i].name == name) return static_cast<int>(i);
+    return -1;
+}
+
+std::vector<std::uint32_t> CapabilityModel::actuator_boundary_bonds(std::size_t actuator, std::size_t boundary) const {
+    std::vector<std::uint32_t> out;
+    for (const auto& c : actuators_[actuator].crossings)
+        if (c.through && static_cast<std::size_t>(c.boundary) == boundary) out.push_back(c.bond);
+    return out;
+}
+
 int CapabilityModel::find_dof(const std::string& name) const {
     for (std::size_t i = 0; i < dofs_.size(); ++i)
         if (dofs_[i].name == name) return static_cast<int>(i);
@@ -278,7 +291,7 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                         // Around the bend of the path a bond can span more than one
                         // slice boundary: it carries load across each of them.
                         for (std::int32_t k = std::min(sa, sb); k < std::max(sa, sb); ++k)
-                            g.crossings.push_back({static_cast<std::uint32_t>(b), fa->second, fb->second, k});
+                            g.crossings.push_back({static_cast<std::uint32_t>(b), fa->second, fb->second, k, false});
                     } else if (ia != ib) {
                         // Anchors: actuator tissue bonded to the segments it
                         // spans. Bone anchors are preferred; the soft lists
@@ -310,8 +323,8 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 const auto a = flood(g.start), bset = flood(g.end);
                 std::size_t through = 0;
                 for (std::size_t i = 0; i < g.voxels.size(); ++i) through += a[i] && bset[i];
-                for (const auto& c : g.crossings)
-                    if (a[c.a] && bset[c.a] && a[c.b] && bset[c.b]) ++g.rest_cross[static_cast<std::size_t>(c.boundary)];
+                for (auto& c : g.crossings)
+                    if (a[c.a] && bset[c.a] && a[c.b] && bset[c.b]) { c.through = true; ++g.rest_cross[static_cast<std::size_t>(c.boundary)]; }
                 if (std::getenv("SARX_CAP_DEBUG")) {
                     std::fprintf(stderr, "%s split=%d voxels=%zu slices=%d through=%zu start=%zu end=%zu cross:", g.name.c_str(), split, g.voxels.size(), slices, through, g.start.size(), g.end.size());
                     for (const auto c : g.rest_cross) std::fprintf(stderr, " %u", c);

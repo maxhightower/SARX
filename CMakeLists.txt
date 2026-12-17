@@ -172,7 +172,7 @@ if (SARX_BUILD_TESTS)
     add_test(NAME sarx_anatomy_tests COMMAND sarx_anatomy_tests)
 
     # SARX-1..4 unified runtime gates (library-only; run in consumer builds).
-    foreach(SARX_UNIFIED_TEST unified_runtime)
+    foreach(SARX_UNIFIED_TEST unified_runtime rig_binding capability)
         add_executable(sarx_${SARX_UNIFIED_TEST}_tests
             tests/test_${SARX_UNIFIED_TEST}.cpp
         )
@@ -182,6 +182,9 @@ if (SARX_BUILD_TESTS)
         target_compile_features(sarx_${SARX_UNIFIED_TEST}_tests PRIVATE cxx_std_20)
         add_test(NAME sarx_${SARX_UNIFIED_TEST}_tests COMMAND sarx_${SARX_UNIFIED_TEST}_tests)
     endforeach()
+    # Open gate, reported on its own line: see docs/sarx_1_4_acceptance.md (S2-B).
+    add_test(NAME sarx_s2b_skin_error_gate COMMAND sarx_rig_binding_tests --skin-gate)
+
 
     if (SARX_BUILD_TOOLS)
         add_test(

@@ -247,6 +247,7 @@ AnatomyBody::AnatomyBody(const AnatomyDesc& desc, const TissueTable& tissues)
     joints_.resize(n);
     weights_.resize(n);
     tear_scale_.resize(n);
+    bond_group_.resize(n);
     rest_cx_.resize(n);
     rest_cy_.resize(n);
     rest_cz_.resize(n);
@@ -281,6 +282,7 @@ AnatomyBody::AnatomyBody(const AnatomyDesc& desc, const TissueTable& tissues)
         joints_[i] = d.joints;
         weights_[i] = d.weights;
         tear_scale_[i] = std::max(0.1f, d.tear_scale);
+        bond_group_[i] = d.bond_group;
 
         float wsum = 0.0f;
         for (int k = 0; k < 4; ++k) {
@@ -333,6 +335,7 @@ void AnatomyBody::build_bonds() {
         for (std::uint32_t v = 0; v < tissue_.size(); ++v) {
             const std::uint32_t u = neighbor(v, axis, 1);
             if (u == kNone) continue;
+            if (bond_group_[v] != 0 && bond_group_[u] != 0 && bond_group_[v] != bond_group_[u]) continue;
             const std::size_t b = bond_a_.size();
             bond_a_.push_back(v);
             bond_b_.push_back(u);
