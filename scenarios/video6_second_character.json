@@ -1,0 +1,45 @@
+{
+ "name": "video6_second_character",
+ "purpose": "second rig: walk, partial knee injury, adapted gait, loss of the leg",
+ "schema": "../assets/anatomy/sarx_brawler.json",
+ "duration": 9.5,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 3.0,
+   "label": "crush knee_L 350 J",
+   "damage": {
+    "type": "crush",
+    "articulation": "knee_L",
+    "along": -0.5,
+    "offset": [
+     0,
+     0,
+     0.05
+    ],
+    "radius": 0.07,
+    "energy": 350
+   }
+  },
+  {
+   "t": 6.6,
+   "label": "sever left leg",
+   "damage": {
+    "type": "sever",
+    "articulation": "knee_L",
+    "along": -0.5,
+    "radius": 0.16
+   }
+  }
+ ]
+}

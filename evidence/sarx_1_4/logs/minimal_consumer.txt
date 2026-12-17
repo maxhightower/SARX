@@ -1,0 +1,4 @@
+[35/35] Linking CXX executable sarx_minimal_consumer
+legacy-xpbd: 11 regions
+anatomy-vgs: 5418 voxels, mode walk, walked 0.56 m, 42 actuators
+exit 0

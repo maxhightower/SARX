@@ -6,6 +6,8 @@
 #include "sarx/scenario.hpp"
 
 #include <algorithm>
+#include <chrono>
+#include <memory>
 #include <cmath>
 #include <filesystem>
 
@@ -237,6 +239,63 @@ static int cmd_run(const std::vector<std::string>& args) {
     return 0;
 }
 
+// ---- bench -------------------------------------------------------------------
+// Per-frame cost of the unified runtime for one schema: median / p95 of the
+// controller and of the body step, with the active (dynamic) voxel counts.
+int cmd_bench(const std::string& schema_path, double voxel) {
+    using clock = std::chrono::steady_clock;
+    const std::string schema = std::filesystem::absolute(schema_path).string();
+    const AnatomySchema probe = load_anatomy_schema(schema);
+    const bool q = probe.name == "quaternius_humanoid";
+    const std::string knee = q ? "left_knee" : "knee_L", knee2 = q ? "right_knee" : "knee_R", elbow = q ? "right_elbow" : "elbow_R";
+    auto doc = [&](const std::string& events, double duration) {
+        std::string d = "{\"name\":\"bench\",\"schema\":\"" + schema + "\",\"duration\":" + std::to_string(duration) + ",\"fps\":60,";
+        if (voxel > 0.0) d += "\"voxel_size\":" + std::to_string(voxel) + ",";
+        return Json::parse(d + "\"events\":[" + events + "]}");
+    };
+    auto stat = [](std::vector<double> v, double p) {
+        if (v.empty()) return 0.0;
+        std::sort(v.begin(), v.end());
+        return v[std::min(v.size() - 1, static_cast<std::size_t>(p * static_cast<double>(v.size())))];
+    };
+    const std::string walk = "{\"t\":0.2,\"intent\":{\"kind\":\"walk\"}}";
+    struct Scene { const char* name; std::string events; double duration, from; };
+    const Scene scenes[] = {
+        {"intact_walk", walk, 4.0, 0.5},
+        {"damaged_walk", walk + ",{\"t\":1.5,\"damage\":{\"type\":\"crush\",\"articulation\":\"" + knee + "\",\"along\":-0.5,\"offset\":[0,0,0.05],\"radius\":0.07,\"energy\":" + (q ? "400" : "250") + "}}", 4.5, 1.6},
+        {"dynamic_fall", walk + ",{\"t\":1.5,\"damage\":{\"type\":\"sever\",\"articulation\":\"" + knee + "\",\"along\":-0.5,\"radius\":0.16}},{\"t\":1.5,\"damage\":{\"type\":\"sever\",\"articulation\":\"" + knee2 + "\",\"along\":-0.5,\"radius\":0.16}}", 3.5, 1.6},
+        {"settled_sleeping", "{\"t\":0.3,\"damage\":{\"type\":\"sever\",\"articulation\":\"" + elbow + "\",\"along\":0.4,\"radius\":0.08}}", 6.0, 4.5},
+    };
+    std::printf("schema\tvoxel_m\tvoxels\tscene\tframes\tcontrol_ms_median\tcontrol_ms_p95\tphysics_ms_median\tphysics_ms_p95\tdynamic_voxels_median\tdynamic_voxels_max\tislands\n");
+    for (const Scene& sc : scenes) {
+        Scenario s(doc(sc.events, sc.duration), ".");
+        s.run();
+        std::vector<double> c, ph, dyn;
+        for (const auto& f : s.frames())
+            if (f.time >= sc.from) { c.push_back(f.control_ms); ph.push_back(f.physics_ms); dyn.push_back(static_cast<double>(f.dynamic_voxels)); }
+        std::printf("%s\t%.3f\t%zu\t%s\t%zu\t%.3f\t%.3f\t%.3f\t%.3f\t%.0f\t%.0f\t%zu\n", probe.name.c_str(), s.bound().schema.voxel_size, s.runtime().body().voxel_count(), sc.name, c.size(),
+                    stat(c, 0.5), stat(c, 0.95), stat(ph, 0.5), stat(ph, 0.95), stat(dyn, 0.5), stat(dyn, 0.999), s.runtime().islands().size());
+        std::fflush(stdout);
+    }
+    std::printf("\nschema\tentities\tvoxels_total\tscene\tframes\tframe_ms_median\tframe_ms_p95\tper_entity_ms_median\n");
+    for (const int n : {1, 10, 50}) {
+        std::vector<std::unique_ptr<Scenario>> crowd;
+        for (int i = 0; i < n; ++i) crowd.push_back(std::make_unique<Scenario>(doc("{\"t\":" + std::to_string(0.2 + 0.013 * i) + ",\"intent\":{\"kind\":\"walk\"}}", 3.0), "."));
+        std::vector<double> ms;
+        std::size_t voxels = 0;
+        for (const auto& e : crowd) voxels += e->runtime().body().voxel_count();
+        for (int f = 0; f < 180; ++f) {
+            const auto t0 = clock::now();
+            for (const auto& e : crowd) e->advance();
+            const double dt = std::chrono::duration<double, std::milli>(clock::now() - t0).count();
+            if (f >= 30) ms.push_back(dt);
+        }
+        std::printf("%s\t%d\t%zu\tintact_walk\t%zu\t%.3f\t%.3f\t%.3f\n", probe.name.c_str(), n, voxels, ms.size(), stat(ms, 0.5), stat(ms, 0.95), stat(ms, 0.5) / n);
+        std::fflush(stdout);
+    }
+    return 0;
+}
+
 int main(int argc, char** argv) {
     try {
         const std::vector<std::string> args(argv + 1, argv + argc);
@@ -244,6 +303,7 @@ int main(int argc, char** argv) {
         if (args.size() >= 2 && args[0] == "import") return cmd_import(args[1], args.size() >= 3 ? std::stod(args[2]) : 0.0);
         if (args.size() >= 2 && args[0] == "capability") return cmd_capability(args[1], args.size() >= 3 ? std::stod(args[2]) : 0.0);
         if (args.size() >= 2 && args[0] == "run") return cmd_run(args);
+        if (args.size() >= 2 && args[0] == "bench") return cmd_bench(args[1], args.size() >= 3 ? std::stod(args[2]) : 0.0);
         if (args.size() >= 2 && args[0] == "export-procedural-rig") {
             const RigAsset rig = build_procedural_rig();
             write_rig_glb(rig, args[1]);
@@ -251,6 +311,7 @@ int main(int argc, char** argv) {
             return 0;
         }
         std::fprintf(stderr, "usage: sarx_unified joints <schema.json>\n");
+        std::fprintf(stderr, "       sarx_unified bench <schema.json> [voxel_m]\n");
         return 2;
     } catch (const std::exception& e) {
         std::fprintf(stderr, "sarx_unified: %s\n", e.what());

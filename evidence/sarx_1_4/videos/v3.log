@@ -1,0 +1,26 @@
+{
+  "name": "video3_walk_injury_adapted_gait",
+  "frames": 540,
+  "voxels": 5418,
+  "final_mode": "stand",
+  "final_reason": "stopped",
+  "action_result": "",
+  "distance": 2.56859756,
+  "foot_slip_max": 0.00537720449,
+  "replans": 1,
+  "state_digest": "aee3f2e8d9c113ee",
+  "timing": {
+    "control_ms_median": 0.0886810003,
+    "control_ms_p95": 0.16089,
+    "physics_ms_median": 8.012634,
+    "physics_ms_p95": 23.569321
+  }
+}
+
+    0.300 intent  walk
+    0.317 mode    walk: walking
+    3.517 replan  left_leg stride 0.45 knee reserve 0.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    3.517 gait    step in flight retargeted: stride 0.162 m, root height 0.964 m
+    7.600 intent  stand
+    7.617 mode    stopping: stop requested
+    8.150 mode    stand: stopped

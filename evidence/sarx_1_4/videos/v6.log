@@ -1,0 +1,25 @@
+{
+  "name": "video6_second_character",
+  "frames": 570,
+  "voxels": 5628,
+  "final_mode": "down",
+  "final_reason": "support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point ",
+  "action_result": "",
+  "distance": 1.60660354,
+  "foot_slip_max": 0.0194318849,
+  "replans": 1,
+  "state_digest": "b82b8c8158cce6c1",
+  "timing": {
+    "control_ms_median": 0.000873000361,
+    "control_ms_p95": 0.0905449996,
+    "physics_ms_median": 3.421708,
+    "physics_ms_p95": 110.4268
+  }
+}
+
+    0.300 intent  walk
+    0.317 mode    walk: walking
+    3.017 replan  leg_L stride 0.60 knee reserve 0.5; leg_R stride 1.00 knee reserve 1.0; arm_L viable motor 1.00; arm_R viable motor 1.00; stand crouch 0.012 m
+    4.133 fall    support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+    4.133 mode    falling: support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+    6.650 mode    down: support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 

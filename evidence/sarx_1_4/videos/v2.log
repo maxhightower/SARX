@@ -1,0 +1,30 @@
+{
+  "name": "video2_graded_same_command",
+  "frames": 570,
+  "voxels": 5418,
+  "final_mode": "single_support",
+  "final_reason": "left_leg cannot hold single support: left_knee_flexion needs 187% of its budget; balancing on right_leg",
+  "action_result": "",
+  "distance": 2.83356315,
+  "foot_slip_max": 0.00537720449,
+  "replans": 4,
+  "state_digest": "e02460c6ac05877f",
+  "timing": {
+    "control_ms_median": 0.0797389997,
+    "control_ms_p95": 0.147024,
+    "physics_ms_median": 8.846604,
+    "physics_ms_p95": 59.367378
+  }
+}
+
+    0.300 intent  walk
+    0.317 mode    walk: walking
+    2.017 replan  left_leg stride 1.00 knee reserve 1.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    2.017 gait    step in flight retargeted: stride 0.360 m, root height 0.920 m
+    3.617 replan  left_leg stride 1.00 knee reserve 1.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    3.617 gait    step in flight retargeted: stride 0.360 m, root height 0.920 m
+    5.217 replan  left_leg stride 0.80 knee reserve 0.0; right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    5.217 gait    step in flight retargeted: stride 0.288 m, root height 0.948 m
+    6.817 replan  left_leg stride 0.00 knee reserve 0.0 (left_leg cannot hold single support: left_knee_flexion needs 187% of its budget); right_leg stride 1.00 knee reserve 1.0; left_arm viable motor 1.00; right_arm viable motor 1.00; stand crouch 0.012 m
+    6.817 gait    step in flight retargeted: stride 0.000 m, root height 0.971 m
+    6.817 mode    single_support: left_leg cannot hold single support: left_knee_flexion needs 187% of its budget; balancing on right_leg

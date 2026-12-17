@@ -1,0 +1,30 @@
+# V0.5 anatomy benchmark (tools/sarx_anatomy_bench, 2 cm, 8004 voxels), same machine, alternating runs
+# machine: 4 vCPU Intel Xeon @ 2.10GHz (shared cloud VM)
+## before (V0.5 baseline 752cc8f) pass 1
+voxel 0.020 m: 8004 voxels, 64032 particles, 21085 bonds, 70.7 kg, build 15.7 ms
+  intact   avg   0.476 ms  p95   0.624 ms  max   1.247 ms  dynamic voxels (max) 0 / 8004
+  wounded  avg   3.838 ms  p95   4.564 ms  max  10.572 ms  dynamic voxels (max) 1036 / 8004
+  dynamic  avg  13.606 ms  p95  17.002 ms  max  19.855 ms  dynamic voxels (max) 8004 / 8004
+  corpse   avg  13.134 ms  p95  18.380 ms  max  25.039 ms  dynamic voxels (max) 8004 / 8004
+  corpse after 240 frames: 8004 voxels still simulated (rest asleep)
+## after (this branch) pass 1
+voxel 0.020 m: 8004 voxels, 64032 particles, 21085 bonds, 70.7 kg, build 17.3 ms
+  intact   avg   0.541 ms  p95   0.693 ms  max   1.447 ms  dynamic voxels (max) 0 / 8004
+  wounded  avg   4.488 ms  p95   5.564 ms  max  13.819 ms  dynamic voxels (max) 1036 / 8004
+  dynamic  avg  13.803 ms  p95  16.599 ms  max  19.549 ms  dynamic voxels (max) 8004 / 8004
+  corpse   avg  11.099 ms  p95  18.681 ms  max  28.133 ms  dynamic voxels (max) 8004 / 8004
+  corpse after 240 frames: 0 voxels still simulated (rest asleep)
+## before pass 2
+voxel 0.020 m: 8004 voxels, 64032 particles, 21085 bonds, 70.7 kg, build 20.0 ms
+  intact   avg   0.693 ms  p95   0.803 ms  max   1.771 ms  dynamic voxels (max) 0 / 8004
+  wounded  avg   4.849 ms  p95   6.057 ms  max  13.713 ms  dynamic voxels (max) 1036 / 8004
+  dynamic  avg  13.443 ms  p95  16.225 ms  max  21.175 ms  dynamic voxels (max) 8004 / 8004
+  corpse   avg  13.561 ms  p95  19.024 ms  max  26.150 ms  dynamic voxels (max) 8004 / 8004
+  corpse after 240 frames: 8004 voxels still simulated (rest asleep)
+## after pass 2
+voxel 0.020 m: 8004 voxels, 64032 particles, 21085 bonds, 70.7 kg, build 23.2 ms
+  intact   avg   0.527 ms  p95   0.709 ms  max   1.754 ms  dynamic voxels (max) 0 / 8004
+  wounded  avg   4.669 ms  p95   6.092 ms  max  15.722 ms  dynamic voxels (max) 1036 / 8004
+  dynamic  avg  13.311 ms  p95  16.108 ms  max  24.324 ms  dynamic voxels (max) 8004 / 8004
+  corpse   avg   9.876 ms  p95  17.160 ms  max  27.798 ms  dynamic voxels (max) 8004 / 8004
+  corpse after 240 frames: 0 voxels still simulated (rest asleep)
