@@ -108,7 +108,8 @@ void test_unit_model(const World& w) {
         AnatomicalRuntime rt(w.bound);
         for (const auto b : bonds) rt.body_mut().damage_bond(b, 0.5 * static_cast<double>(rt.body().bond_max_hp(b)));
         rt.step(kDt);
-        const ActuatorState* a = model.evaluate(rt).find_actuator(name);
+        const CapabilitySnapshot hp_snapshot = model.evaluate(rt);
+        const ActuatorState* a = hp_snapshot.find_actuator(name);
         std::printf("S3-A hp       %s: every load bond at 50%% hit points -> capacity %.3f\n", name.c_str(), a->capacity);
         check(std::abs(a->capacity - 0.5) < 0.02, name + ": partially damaged tissue transmits proportionally less");
     }

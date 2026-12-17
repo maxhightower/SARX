@@ -140,11 +140,13 @@ void test_rig(const std::string& schema_path) {
     for (std::uint32_t v = 0; v < body.voxel_count(); ++v) {
         // A voxel that belongs to one limb must carry no weight of another
         // (trunk voxels may legitimately blend both hips or both shoulders).
-        const int own = limb[body.voxel_primary_joint(v)];
+        const std::uint16_t primary = body.voxel_primary_joint(v);
+        const int own = primary < limb.size() ? limb[primary] : -1;
         if (own < 0) continue;
         double foreign = 0.0;
         for (int k = 0; k < 4; ++k) {
-            const int other = limb[body.voxel_joints(v)[static_cast<std::size_t>(k)]];
+            const std::uint16_t slot = body.voxel_joints(v)[static_cast<std::size_t>(k)];
+            const int other = slot < limb.size() ? limb[slot] : -1;  // unused weight slots hold kNoJoint
             if (other >= 0 && other != own) foreign += body.voxel_weights(v)[static_cast<std::size_t>(k)];
         }
         if (foreign > 0.0) ++any_foreign;

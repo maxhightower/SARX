@@ -173,10 +173,19 @@ settled 1.792 / 2.353; 1 / 10 / 50 entities 1.598, 12.682, 63.757 ms median.
 ## CI
 
 `.github/workflows/ci.yml` runs configure/build/ctest on ubuntu-latest and windows-latest for
-`claude/**`. Windows was **not verified locally**. Earlier commits failed to compile on Windows
-(`popen`/`pclose` in the recorder tool; fixed in `3bb5d86`). CI is expected to be red on both
-systems for as long as the three open gates above stay registered as tests; the final report
-states the counts actually observed.
+`claude/**` (the matrix no longer cancels one system when the other fails). Windows cannot be
+run locally; what CI showed:
+
+* commits up to `0c6e63b`: MSVC compile error in the recorder tool (`popen`/`pclose`), fixed in `3bb5d86`;
+* `dd871c5` on Windows: 29 of 34 passed. The three open gates failed with the same messages as on
+  Linux, and the import digests and S4 numbers matched Linux. Two further tests crashed only on
+  Windows (`sarx_rig_binding_tests`, `sarx_capability_tests`). Both were memory errors **in the
+  test code** (indexing with the unused-weight-slot sentinel; a pointer into a temporary
+  snapshot), reproduced locally with AddressSanitizer / UBSan / libstdc++ assertions and fixed.
+  The library tests and S4 groups A, C, D, H are clean under those sanitizers.
+* the result for the final commit is given in the pull request / final report, not here.
+
+CI stays red on both systems for as long as the three open gates stay registered as tests.
 
 ## Rerun
 
