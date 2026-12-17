@@ -1496,11 +1496,30 @@ VoxelizedCharacter::anatomy_availability() const {
     result.reserve(
         by_region.size());
 
-    for (auto& [name, availability]
+    for (const auto& [name, availability]
          : by_region) {
         (void)name;
-        result.push_back(
-            std::move(availability));
+        result.push_back(availability);
+    }
+
+    // SARX-1 complete snapshot: the branch-weight classifier tests the root
+    // ("pelvis") before the spine joints, so trunk voxels are all counted
+    // under "pelvis" and the spine regions own no voxels. Report those
+    // regions explicitly through the region that represents them instead of
+    // leaving them absent (absent regions are Unknown and fail closed in
+    // evaluate_motion_viability).
+    if (const auto trunk = by_region.find("pelvis");
+        trunk != by_region.end()) {
+        for (const char* spine
+             : {"spine_01", "spine_02", "spine_03"}) {
+            if (by_region.find(spine) != by_region.end()) {
+                continue;
+            }
+            AnatomicalAvailability alias = trunk->second;
+            alias.region = spine;
+            alias.represented_by = "pelvis";
+            result.push_back(std::move(alias));
+        }
     }
 
     std::sort(

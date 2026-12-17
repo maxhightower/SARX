@@ -79,6 +79,9 @@ struct MotionViabilityResult {
     std::vector<std::string> failed_regions;
     std::vector<std::string> failed_requirements;
     std::vector<std::string> usable_substitutions;
+    // Regions referenced by the capability but absent from the anatomy
+    // snapshot. They fail closed (never grant a capability).
+    std::vector<std::string> unknown_regions;
     std::size_t missing_support_contacts{};
     double transition_urgency{};
 };

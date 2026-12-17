@@ -1,0 +1,19 @@
+## v05 origin/claude/sarx-voxel-detail-expansion-r1cq7k 752cc8fcc02ca80890f4cfe534065054813449f0
+configure_exit=0
+build_exit=0
+ 1/13 Test  #1: sarx_tests ............................   Passed    0.01 sec
+ 2/13 Test  #2: sarx_anatomy_tests ....................   Passed    1.67 sec
+ 3/13 Test  #3: sarx_anatomy_demo_smoke ...............   Passed    1.00 sec
+ 4/13 Test  #4: sarx_demo_smoke .......................   Passed    0.02 sec
+ 5/13 Test  #5: sarx_humanoid_demo_smoke ..............   Passed    0.04 sec
+ 6/13 Test  #6: sarx_real_character_walk_smoke ........   Passed    0.07 sec
+ 7/13 Test  #7: sarx_real_character_severance_smoke ...   Passed    0.08 sec
+ 8/13 Test  #8: sarx_real_character_all_clips .........   Passed    0.12 sec
+ 9/13 Test  #9: sarx_real_branch_upperarm_l ...........   Passed    0.03 sec
+10/13 Test #10: sarx_real_branch_upperarm_r ...........   Passed    0.04 sec
+11/13 Test #11: sarx_real_branch_lowerarm_r ...........   Passed    0.04 sec
+12/13 Test #12: sarx_real_branch_thigh_l ..............   Passed    0.03 sec
+13/13 Test #13: sarx_real_branch_calf_r ...............   Passed    0.03 sec
+100% tests passed, 0 tests failed out of 13
+Total Test time (real) =   3.20 sec
+ctest_exit=0

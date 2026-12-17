@@ -37,12 +37,18 @@ struct AnatomicalAvailability {
     std::string region;
     std::size_t total_voxels{};
     std::size_t attached_voxels{};
+    // Non-empty when this region owns no voxels of its own and its counts are
+    // those of the named region that represents it (see
+    // VoxelizedCharacter::anatomy_availability).
+    std::string represented_by{};
 
+    // A listed region with zero voxels carries no evidence of attachment, so
+    // it reports 0 (fail closed), never 1.
     [[nodiscard]] double attached_fraction() const {
         return total_voxels > 0
             ? static_cast<double>(attached_voxels)
                 / static_cast<double>(total_voxels)
-            : 1.0;
+            : 0.0;
     }
 };
 

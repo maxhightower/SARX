@@ -1679,12 +1679,19 @@ void test_detached_articulation_generalizes_passive_joints() {
 
 void test_motion_viability_rejects_leg_loss_but_allows_hand_loss() {
     std::vector<sarx::AnatomicalAvailability> intact = {
+        // Complete snapshot: absent regions are Unknown and fail closed (SARX-1).
+        {"pelvis", 100, 100},
+        {"spine_01", 100, 100},
         {"thigh_l", 100, 100},
         {"calf_l", 100, 100},
         {"foot_l", 100, 100},
         {"thigh_r", 100, 100},
         {"calf_r", 100, 100},
         {"foot_r", 100, 100},
+        {"upperarm_l", 100, 100},
+        {"lowerarm_l", 100, 100},
+        {"upperarm_r", 100, 100},
+        {"lowerarm_r", 100, 100},
         {"hand_l", 50, 50},
         {"hand_r", 50, 50}
     };

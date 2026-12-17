@@ -1,0 +1,22 @@
+## m1 origin/research/quaternius-multisever-voxel 165579912f5775167e692ad889bfa187c301fd0a
+configure_exit=0
+build_exit=0
+ 1/16 Test  #1: sarx_tests .....................................   Passed    0.01 sec
+ 2/16 Test  #2: sarx_demo_smoke ................................   Passed    0.02 sec
+ 3/16 Test  #3: sarx_humanoid_demo_smoke .......................   Passed    0.04 sec
+ 4/16 Test  #4: sarx_real_character_walk_smoke .................   Passed    0.07 sec
+ 5/16 Test  #5: sarx_real_character_severance_smoke ............   Passed    0.25 sec
+ 6/16 Test  #6: sarx_real_character_left_arm_severance_smoke ...   Passed    0.23 sec
+ 7/16 Test  #7: sarx_real_character_head_severance_smoke .......   Passed    0.17 sec
+ 8/16 Test  #8: sarx_real_character_voxel_smoke ................   Passed    8.35 sec
+ 9/16 Test  #9: sarx_real_character_voxel_thigh_smoke ..........   Passed   10.89 sec
+10/16 Test #10: sarx_real_character_all_clips ..................   Passed    0.13 sec
+11/16 Test #11: sarx_real_branch_upperarm_l ....................   Passed    0.03 sec
+12/16 Test #12: sarx_real_branch_upperarm_r ....................   Passed    0.03 sec
+13/16 Test #13: sarx_real_branch_Head ..........................   Passed    0.03 sec
+14/16 Test #14: sarx_real_branch_lowerarm_r ....................   Passed    0.03 sec
+15/16 Test #15: sarx_real_branch_thigh_l .......................   Passed    0.04 sec
+16/16 Test #16: sarx_real_branch_calf_r ........................   Passed    0.03 sec
+100% tests passed, 0 tests failed out of 16
+Total Test time (real) =  20.36 sec
+ctest_exit=0

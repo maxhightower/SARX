@@ -20,15 +20,25 @@ std::string lower_copy(std::string value) {
     return value;
 }
 
+// Fail-closed lookup (SARX-1): a region that is absent from the anatomy
+// snapshot is Unknown. Unknown never satisfies a requirement; it is reported
+// as attached fraction 0 and recorded so callers can tell "missing data" from
+// "missing limb".
 double fraction_for(
     const std::unordered_map<std::string, double>& fractions,
-    const std::string& region) {
+    const std::string& region,
+    std::vector<std::string>* unknown = nullptr) {
 
     const auto found =
         fractions.find(region);
 
     if (found == fractions.end()) {
-        return 1.0;
+        if (unknown != nullptr
+            && std::find(unknown->begin(), unknown->end(), region)
+                == unknown->end()) {
+            unknown->push_back(region);
+        }
+        return 0.0;
     }
 
     return found->second;
@@ -324,7 +334,8 @@ evaluate_motion_viability(
 
         if (fraction_for(
                 fractions,
-                requirement.region)
+                requirement.region,
+                &result.unknown_regions)
             >= requirement
                 .minimum_attached_fraction) {
             continue;
@@ -333,8 +344,13 @@ evaluate_motion_viability(
         result.failed_regions.push_back(
             requirement.region);
 
+        const bool unknown = std::find(
+            result.unknown_regions.begin(),
+            result.unknown_regions.end(),
+            requirement.region) != result.unknown_regions.end();
+
         result.failed_requirements.push_back(
-            "required_region:"
+            (unknown ? "unknown_region:" : "required_region:")
             + requirement.region);
     }
 
@@ -348,7 +364,8 @@ evaluate_motion_viability(
 
             if (fraction_for(
                     fractions,
-                    region)
+                    region,
+                    &result.unknown_regions)
                 >= substitution
                     .minimum_attached_fraction) {
                 ++usable;
@@ -382,7 +399,8 @@ evaluate_motion_viability(
 
                 if (fraction_for(
                         fractions,
-                        requirement.region)
+                        requirement.region,
+                        &result.unknown_regions)
                     < requirement
                         .minimum_attached_fraction) {
 
@@ -442,7 +460,8 @@ evaluate_motion_viability(
 
         if (fraction_for(
                 fractions,
-                optional.region)
+                optional.region,
+                &result.unknown_regions)
             < optional
                 .minimum_attached_fraction) {
 
