@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdio>
+#include <cstdlib>
 #include <limits>
 #include <unordered_map>
 
@@ -190,6 +192,18 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
         for (std::size_t j = 0; j < rig_distal.size(); ++j)
             rig_distal[j] = static_cast<int>(j) == art.joint || bound.joint_is_descendant(static_cast<int>(j), art.joint);
         const double l1 = length(art.pivot - art.path_origin), l2 = length(art.path_end - art.pivot);
+        std::vector<std::uint8_t> proximal(bound.joint_parent.size(), 0);
+        for (int j = art.parent_joint; j >= 0; j = bound.joint_parent[static_cast<std::size_t>(j)]) proximal[static_cast<std::size_t>(j)] = 1;
+        // Radius of the distal limb about the path (bounds how much of a
+        // broad proximal body, e.g. the trunk, counts as this actuator).
+        double limb_radius = 2.0 * h;
+        for (std::uint32_t v = 0; v < nv; ++v) {
+            if (body.voxel_primary_joint(v) != art.joint) continue;
+            const Vec3 p = body.voxel_rest_center(v);
+            const double t = l2 > 1e-9 ? std::clamp(dot(p - art.pivot, art.path_end - art.pivot) / (l2 * l2), 0.0, 1.0) : 0.0;
+            if (dot(p - art.pivot, art.path_end - art.pivot) > l2 * l2) continue;
+            limb_radius = std::max(limb_radius, length(p - (art.pivot + (art.path_end - art.pivot) * t)));
+        }
         for (std::size_t di = 0; di < art.dofs.size(); ++di) {
             const BoundDof& dof = art.dofs[di];
             const int dof_index = static_cast<int>(dofs_.size());
@@ -210,7 +224,10 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 for (std::uint32_t v = 0; v < nv; ++v) {
                     if (!contractile(body.voxel_tissue(v))) continue;
                     const std::uint16_t pj = body.voxel_primary_joint(v);
-                    if (pj != art.joint && pj != art.parent_joint) continue;
+                    // Distal segment tissue, or tissue of the proximal body
+                    // (the parent segment and its ancestors) close to the path.
+                    const bool distal_owner = pj == art.joint;
+                    if (!distal_owner && !proximal[pj]) continue;
                     const Vec3 p = body.voxel_rest_center(v);
                     // Closest point on the two-segment path.
                     double t1 = l1 > 1e-9 ? dot(p - art.path_origin, art.pivot - art.path_origin) / (l1 * l1) : 0.0;
@@ -222,6 +239,7 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                     const double t = first ? t1 : t2;
                     // Outside the path's extent (beyond either end cap).
                     if ((first && t < -0.02) || (!first && t > 1.02)) continue;
+                    if (!distal_owner && pj != art.parent_joint && length(p - q) > limb_radius) continue;
                     if (split && dot(p - q, side) <= 0.0) continue;
                     const double s = first ? std::clamp(t1, 0.0, 1.0) * l1 : l1 + std::clamp(t2, 0.0, 1.0) * l2;
                     local.emplace(v, static_cast<std::uint32_t>(g.voxels.size()));
@@ -257,7 +275,10 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                         g.adjacency[fa->second].push_back({fb->second, static_cast<std::uint32_t>(b)});
                         g.adjacency[fb->second].push_back({fa->second, static_cast<std::uint32_t>(b)});
                         const std::int32_t sa = g.slice[fa->second], sb = g.slice[fb->second];
-                        if (sa != sb) g.crossings.push_back({static_cast<std::uint32_t>(b), fa->second, fb->second, std::min(sa, sb)});
+                        // Around the bend of the path a bond can span more than one
+                        // slice boundary: it carries load across each of them.
+                        for (std::int32_t k = std::min(sa, sb); k < std::max(sa, sb); ++k)
+                            g.crossings.push_back({static_cast<std::uint32_t>(b), fa->second, fb->second, k});
                     } else if (ia != ib) {
                         // Anchors: actuator tissue bonded to the segments it
                         // spans. Bone anchors are preferred; the soft lists
@@ -291,6 +312,15 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 for (std::size_t i = 0; i < g.voxels.size(); ++i) through += a[i] && bset[i];
                 for (const auto& c : g.crossings)
                     if (a[c.a] && bset[c.a] && a[c.b] && bset[c.b]) ++g.rest_cross[static_cast<std::size_t>(c.boundary)];
+                if (std::getenv("SARX_CAP_DEBUG")) {
+                    std::fprintf(stderr, "%s split=%d voxels=%zu slices=%d through=%zu start=%zu end=%zu cross:", g.name.c_str(), split, g.voxels.size(), slices, through, g.start.size(), g.end.size());
+                    for (const auto c : g.rest_cross) std::fprintf(stderr, " %u", c);
+                    std::vector<int> per(static_cast<std::size_t>(slices), 0);
+                    for (const auto sl : g.slice) ++per[static_cast<std::size_t>(sl)];
+                    std::fprintf(stderr, " | per-slice:");
+                    for (const int n : per) std::fprintf(stderr, " %d", n);
+                    std::fprintf(stderr, "\n");
+                }
                 bool every_boundary = through >= thresholds_.min_actuator_voxels;
                 for (const auto c : g.rest_cross) every_boundary = every_boundary && c > 0;
                 if (!every_boundary) {

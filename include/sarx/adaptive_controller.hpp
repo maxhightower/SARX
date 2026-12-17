@@ -123,7 +123,7 @@ public:
     };
     [[nodiscard]] ReachCheck check_reach(int chain, const Vec3& target, double payload, double margin) const;
     // Planned stride scale with `chain` as the stance leg (0 = cannot bear).
-    [[nodiscard]] double plan_stride(int chain, std::string* why = nullptr) const;
+    [[nodiscard]] double plan_stride(int chain, std::string* why = nullptr, double* stiffness = nullptr) const;
 
 private:
     struct Foot {
@@ -141,13 +141,16 @@ private:
     void set_mode(ControlMode mode, const std::string& reason);
     void fall(const std::string& reason);
     [[nodiscard]] bool leg_usable(int chain) const;
+    [[nodiscard]] bool leg_bearing(int chain) const;
     [[nodiscard]] std::vector<int> usable_legs() const;
-    [[nodiscard]] double crouch_for(double stride) const;
+    [[nodiscard]] double crouch_for(double stride, double k = 1.0) const;
     [[nodiscard]] MotorRoot desired_root() const;
     void plan_legs();
     void plan_arms(double dt);
     void update_walk(double dt);
     void begin_step(int swing, bool closing);
+    void step_targets(double stride, double previous, Vec3& swing_to, Vec3& root_to) const;
+    void retarget_step();
     void start_reach();
     void abandon_reach(const std::string& why);
     void monitor(double dt);
@@ -170,9 +173,13 @@ private:
     std::vector<Foot> feet_;            // per chain index (unused for arms)
     std::vector<double> plan_;          // planned DOF angles (IK warm start)
     std::vector<double> neutral_;
+    std::vector<int> arm_swing_dof_;
+    std::vector<double> arm_swing_sign_;
+    std::vector<double> leg_stiff_;     // per chain: knee flexion reserve factor (1 nominal, 0 stiff)
     Vec3 root_des_{};                   // desired root position
     double yaw_{};
     double stand_height_{};
+    double nominal_height_{};
     double leg_length_{};
     double stance_width_{};
     // Walk state.
@@ -184,6 +191,8 @@ private:
     Vec3 root_from_{}, root_to_{};
     double step_stride_{};              // metres of the step in progress
     bool closing_step_{false};
+    bool first_step_{false};
+    double previous_stride_{};
     bool steps_taken_{false};
     double gait_cycle_{};               // radians, for arm swing
     // Reach state.

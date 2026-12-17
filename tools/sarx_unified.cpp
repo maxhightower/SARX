@@ -244,6 +244,12 @@ int main(int argc, char** argv) {
         if (args.size() >= 2 && args[0] == "import") return cmd_import(args[1], args.size() >= 3 ? std::stod(args[2]) : 0.0);
         if (args.size() >= 2 && args[0] == "capability") return cmd_capability(args[1], args.size() >= 3 ? std::stod(args[2]) : 0.0);
         if (args.size() >= 2 && args[0] == "run") return cmd_run(args);
+        if (args.size() >= 2 && args[0] == "export-procedural-rig") {
+            const RigAsset rig = build_procedural_rig();
+            write_rig_glb(rig, args[1]);
+            std::printf("wrote %s digest %s\n", args[1].c_str(), hex64(rig_digest(rig)).c_str());
+            return 0;
+        }
         std::fprintf(stderr, "usage: sarx_unified joints <schema.json>\n");
         return 2;
     } catch (const std::exception& e) {

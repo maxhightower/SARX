@@ -834,9 +834,9 @@ RigAsset build_procedural_rig(const ProceduralRigSpec& spec) {
     shapes.push_back({P("Head") + Vec3{0, 0.07, 0.01} * k, P("Head") + Vec3{0, 0.10, 0.01} * k, 0.10 * k, 0.10 * k, {0.95, 1.1, 1.05}});
     for (const char* sfx : {".L", ".R"}) {
         const std::string s = sfx;
-        shapes.push_back({P("UpperArm" + s), P("ForeArm" + s), 0.062 * k, 0.050 * k, {1, 1, 1}});
-        shapes.push_back({P("ForeArm" + s), P("Hand" + s), 0.050 * k, 0.040 * k, {1, 1, 1}});
-        shapes.push_back({P("Hand" + s), P("HandTip" + s) - (P("HandTip" + s) - P("Hand" + s)) * 0.3, 0.045 * k, 0.040 * k, {1, 1, 1}});
+        shapes.push_back({P("UpperArm" + s), P("ForeArm" + s), 0.078 * k, 0.064 * k, {1, 1, 1}});
+        shapes.push_back({P("ForeArm" + s), P("Hand" + s), 0.064 * k, 0.052 * k, {1, 1, 1}});
+        shapes.push_back({P("Hand" + s), P("HandTip" + s) - (P("HandTip" + s) - P("Hand" + s)) * 0.3, 0.054 * k, 0.048 * k, {1, 1, 1}});
         shapes.push_back({P("UpLeg" + s), P("Leg" + s), 0.092 * k, 0.066 * k, {1, 1, 1}});
         shapes.push_back({P("Leg" + s), P("Foot" + s), 0.066 * k, 0.048 * k, {1, 1, 1}});
         shapes.push_back({P("Foot" + s) + Vec3{0, -0.028, -0.02} * k, P("ToeTip" + s) + Vec3{0, 0.0, -0.045} * k, 0.046 * k, 0.043 * k, {1.1, 1.0, 1.0}});

@@ -1,0 +1,742 @@
+{
+ "schema": "sarx.anatomy",
+ "version": 1,
+ "name": "sarx_brawler",
+ "asset_root": "../..",
+ "notes": "Second, differently structured rig: procedural A-pose humanoid exported to GLB by `sarx_unified export-procedural-rig` (CC0, generated in-repo). Different joint names, hierarchy (collars, no armature root, tip leaves), proportions and rest pose from the Quaternius rig. Nominal torques are authored (Quaternius values x 0.75 ~ (body mass 105 kg / 98 kg) x (leg length 0.62 m / 0.89 m)), not measured.",
+ "rig": {
+  "kind": "gltf",
+  "character": "assets/procedural/sarx_brawler.glb",
+  "unit_scale": 1.0
+ },
+ "forward": [
+  0,
+  0,
+  1
+ ],
+ "root_joint": "Hips",
+ "voxel_size": 0.025,
+ "allow_open_mesh": false,
+ "tissue": {
+  "skin_thickness": 0.008,
+  "fat_thickness": 0.002,
+  "marrow_fraction": 0.45,
+  "tendon_half_length": 0.04
+ },
+ "regions": [
+  {
+   "name": "hips",
+   "joints": [
+    "Hips"
+   ],
+   "bone_fraction": 0.45
+  },
+  {
+   "name": "belly",
+   "joints": [
+    "Spine"
+   ],
+   "bone_fraction": 0.22
+  },
+  {
+   "name": "thorax",
+   "joints": [
+    "Chest",
+    "Collar.L",
+    "Collar.R"
+   ],
+   "bone_fraction": 0.22
+  },
+  {
+   "name": "throat",
+   "joints": [
+    "Neck"
+   ],
+   "bone_fraction": 0.35
+  },
+  {
+   "name": "skull",
+   "joints": [
+    "Head",
+    "HeadTop"
+   ],
+   "bone_fraction": 0.0
+  },
+  {
+   "name": "arm_upper_L",
+   "joints": [
+    "UpperArm.L"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "arm_lower_L",
+   "joints": [
+    "ForeArm.L"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "fist_L",
+   "joints": [
+    "Hand.L",
+    "HandTip.L"
+   ],
+   "bone_fraction": 0.3,
+   "surface_bone": false
+  },
+  {
+   "name": "arm_upper_R",
+   "joints": [
+    "UpperArm.R"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "arm_lower_R",
+   "joints": [
+    "ForeArm.R"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "fist_R",
+   "joints": [
+    "Hand.R",
+    "HandTip.R"
+   ],
+   "bone_fraction": 0.3,
+   "surface_bone": false
+  },
+  {
+   "name": "leg_upper_L",
+   "joints": [
+    "UpLeg.L"
+   ],
+   "bone_fraction": 0.34
+  },
+  {
+   "name": "leg_lower_L",
+   "joints": [
+    "Leg.L"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "sole_L",
+   "joints": [
+    "Foot.L",
+    "Toe.L",
+    "ToeTip.L"
+   ],
+   "bone_fraction": 0.4
+  },
+  {
+   "name": "leg_upper_R",
+   "joints": [
+    "UpLeg.R"
+   ],
+   "bone_fraction": 0.34
+  },
+  {
+   "name": "leg_lower_R",
+   "joints": [
+    "Leg.R"
+   ],
+   "bone_fraction": 0.36
+  },
+  {
+   "name": "sole_R",
+   "joints": [
+    "Foot.R",
+    "Toe.R",
+    "ToeTip.R"
+   ],
+   "bone_fraction": 0.4
+  }
+ ],
+ "bone_shells": [
+  {
+   "joint": "Head",
+   "center": [
+    0,
+    0.09,
+    0.0
+   ],
+   "radii": [
+    0.075,
+    0.085,
+    0.09
+   ],
+   "thickness": 0.02
+  },
+  {
+   "joint": "Chest",
+   "center": [
+    0,
+    0.08,
+    0.0
+   ],
+   "radii": [
+    0.13,
+    0.13,
+    0.09
+   ],
+   "thickness": 0.02
+  }
+ ],
+ "organs": [
+  {
+   "tissue": "brain",
+   "joint": "Head",
+   "center": [
+    0,
+    0.09,
+    0.0
+   ],
+   "radii": [
+    0.056,
+    0.066,
+    0.07
+   ]
+  },
+  {
+   "tissue": "heart",
+   "joint": "Chest",
+   "center": [
+    0.02,
+    0.08,
+    0.02
+   ],
+   "radii": [
+    0.04,
+    0.045,
+    0.035
+   ]
+  },
+  {
+   "tissue": "lung",
+   "joint": "Chest",
+   "center": [
+    0.065,
+    0.09,
+    0.0
+   ],
+   "radii": [
+    0.04,
+    0.08,
+    0.05
+   ]
+  },
+  {
+   "tissue": "lung",
+   "joint": "Chest",
+   "center": [
+    -0.065,
+    0.09,
+    0.0
+   ],
+   "radii": [
+    0.04,
+    0.08,
+    0.05
+   ]
+  },
+  {
+   "tissue": "gut",
+   "joint": "Spine",
+   "center": [
+    0,
+    0.02,
+    0.02
+   ],
+   "radii": [
+    0.085,
+    0.065,
+    0.05
+   ]
+  }
+ ],
+ "articulations": [
+  {
+   "name": "waist",
+   "joint": "Spine",
+   "dofs": [
+    {
+     "name": "waist_bend",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      -25,
+      60
+     ],
+     "torque": [
+      150,
+      210
+     ]
+    },
+    {
+     "name": "waist_side",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "limits_deg": [
+      -30,
+      30
+     ],
+     "torque": [
+      128,
+      128
+     ]
+    },
+    {
+     "name": "waist_turn",
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "limits_deg": [
+      -40,
+      40
+     ],
+     "torque": [
+      75,
+      75
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shoulder_L",
+   "joint": "UpperArm.L",
+   "dofs": [
+    {
+     "name": "shoulder_L_raise",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "limits_deg": [
+      -48,
+      120
+     ],
+     "torque": [
+      64,
+      64
+     ]
+    },
+    {
+     "name": "shoulder_L_swing",
+     "axis": [
+      -0.643,
+      -0.765,
+      0
+     ],
+     "limits_deg": [
+      -40,
+      120
+     ],
+     "torque": [
+      71,
+      64
+     ]
+    },
+    {
+     "name": "shoulder_L_roll",
+     "axis": [
+      0.765,
+      -0.643,
+      0
+     ],
+     "limits_deg": [
+      -80,
+      80
+     ],
+     "torque": [
+      34,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "elbow_L",
+   "joint": "ForeArm.L",
+   "dofs": [
+    {
+     "name": "elbow_L_bend",
+     "axis": [
+      -0.643,
+      -0.765,
+      0
+     ],
+     "limits_deg": [
+      0,
+      145
+     ],
+     "torque": [
+      56,
+      41
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_L",
+   "joint": "UpLeg.L",
+   "dofs": [
+    {
+     "name": "hip_L_pitch",
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      -30,
+      115
+     ],
+     "torque": [
+      120,
+      188
+     ]
+    },
+    {
+     "name": "hip_L_spread",
+     "axis": [
+      0,
+      0,
+      1
+     ],
+     "limits_deg": [
+      -25,
+      45
+     ],
+     "torque": [
+      135,
+      112
+     ]
+    },
+    {
+     "name": "hip_L_yaw",
+     "axis": [
+      0,
+      1,
+      0
+     ],
+     "limits_deg": [
+      -40,
+      40
+     ],
+     "torque": [
+      52,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "name": "knee_L",
+   "joint": "Leg.L",
+   "dofs": [
+    {
+     "name": "knee_L_bend",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      0,
+      140
+     ],
+     "torque": [
+      98,
+      195
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ankle_L",
+   "joint": "Foot.L",
+   "dofs": [
+    {
+     "name": "ankle_L_point",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      -25,
+      45
+     ],
+     "torque": [
+      120,
+      38
+     ],
+     "side_positive": [
+      0,
+      0,
+      -1
+     ]
+    }
+   ]
+  },
+  {
+   "name": "shoulder_R",
+   "joint": "UpperArm.R",
+   "dofs": [
+    {
+     "name": "shoulder_R_raise",
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "limits_deg": [
+      -48,
+      120
+     ],
+     "torque": [
+      64,
+      64
+     ]
+    },
+    {
+     "name": "shoulder_R_swing",
+     "axis": [
+      -0.643,
+      0.765,
+      0
+     ],
+     "limits_deg": [
+      -40,
+      120
+     ],
+     "torque": [
+      71,
+      64
+     ]
+    },
+    {
+     "name": "shoulder_R_roll",
+     "axis": [
+      -0.765,
+      -0.643,
+      0
+     ],
+     "limits_deg": [
+      -80,
+      80
+     ],
+     "torque": [
+      34,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "name": "elbow_R",
+   "joint": "ForeArm.R",
+   "dofs": [
+    {
+     "name": "elbow_R_bend",
+     "axis": [
+      -0.643,
+      0.765,
+      0
+     ],
+     "limits_deg": [
+      0,
+      145
+     ],
+     "torque": [
+      56,
+      41
+     ]
+    }
+   ]
+  },
+  {
+   "name": "hip_R",
+   "joint": "UpLeg.R",
+   "dofs": [
+    {
+     "name": "hip_R_pitch",
+     "axis": [
+      -1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      -30,
+      115
+     ],
+     "torque": [
+      120,
+      188
+     ]
+    },
+    {
+     "name": "hip_R_spread",
+     "axis": [
+      0,
+      0,
+      -1
+     ],
+     "limits_deg": [
+      -25,
+      45
+     ],
+     "torque": [
+      135,
+      112
+     ]
+    },
+    {
+     "name": "hip_R_yaw",
+     "axis": [
+      0,
+      -1,
+      0
+     ],
+     "limits_deg": [
+      -40,
+      40
+     ],
+     "torque": [
+      52,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "name": "knee_R",
+   "joint": "Leg.R",
+   "dofs": [
+    {
+     "name": "knee_R_bend",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      0,
+      140
+     ],
+     "torque": [
+      98,
+      195
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ankle_R",
+   "joint": "Foot.R",
+   "dofs": [
+    {
+     "name": "ankle_R_point",
+     "axis": [
+      1,
+      0,
+      0
+     ],
+     "limits_deg": [
+      -25,
+      45
+     ],
+     "torque": [
+      120,
+      38
+     ],
+     "side_positive": [
+      0,
+      0,
+      -1
+     ]
+    }
+   ]
+  }
+ ],
+ "chains": [
+  {
+   "name": "leg_L",
+   "type": "leg",
+   "side": "left",
+   "articulations": [
+    "hip_L",
+    "knee_L",
+    "ankle_L"
+   ],
+   "effector_joint": "Foot.L",
+   "contact_regions": [
+    "sole_L"
+   ]
+  },
+  {
+   "name": "leg_R",
+   "type": "leg",
+   "side": "right",
+   "articulations": [
+    "hip_R",
+    "knee_R",
+    "ankle_R"
+   ],
+   "effector_joint": "Foot.R",
+   "contact_regions": [
+    "sole_R"
+   ]
+  },
+  {
+   "name": "arm_L",
+   "type": "arm",
+   "side": "left",
+   "articulations": [
+    "shoulder_L",
+    "elbow_L"
+   ],
+   "effector_joint": "Hand.L",
+   "contact_regions": [
+    "fist_L"
+   ]
+  },
+  {
+   "name": "arm_R",
+   "type": "arm",
+   "side": "right",
+   "articulations": [
+    "shoulder_R",
+    "elbow_R"
+   ],
+   "effector_joint": "Hand.R",
+   "contact_regions": [
+    "fist_R"
+   ]
+  }
+ ],
+ "neutral_pose_deg": {
+  "shoulder_L_raise": -32,
+  "shoulder_R_raise": -32,
+  "elbow_L_bend": 14,
+  "elbow_R_bend": 14
+ },
+ "clips": {
+  "walk": "Walk",
+  "idle": "Idle",
+  "upper": "Wave"
+ },
+ "tissue_note": "Lean profile: with fat_thickness below the voxel size the interior of the thin A-pose limbs is muscle, which keeps actuator tissue face-connected along diagonal limbs."
+}
