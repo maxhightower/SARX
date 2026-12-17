@@ -1,0 +1,2 @@
+{"name":"dev_walk","schema":"../assets/anatomy/quaternius_humanoid.json","duration":6.0,"fps":60,
+ "events":[{"t":0.5,"intent":{"kind":"walk"}},{"t":4.5,"intent":{"kind":"stand"}}]}

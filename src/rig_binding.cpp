@@ -188,6 +188,14 @@ AnatomySchema parse_anatomy_schema(const Json& doc, const std::string& base_dir)
                 s.chains.push_back(std::move(chain));
             }
 
+        if (const Json* np = doc.find("neutral_pose_deg"))
+            for (const auto& kv : np->members("neutral_pose_deg")) {
+                bool known = false;
+                for (const auto& a : s.articulations)
+                    for (const auto& d : a.dofs) known = known || d.name == kv.first;
+                if (!known) throw SchemaError("neutral_pose_deg names unknown dof '" + kv.first + "'");
+                s.neutral_pose.emplace_back(kv.first, kv.second.as_number("neutral_pose_deg value") * 3.14159265358979323846 / 180.0);
+            }
         if (const Json* clips = doc.find("clips"))
             for (const auto& kv : clips->members("clips"))
                 s.clips.emplace_back(kv.first, kv.second.as_string("clips value"));
@@ -453,6 +461,7 @@ Json BindingReport::to_json() const {
     j.set("max_weight_sum_error", max_weight_sum_error);
     j.set("voxels_without_visible_surface", voxels_without_visible_surface);
     j.set("alias_suspects", alias_suspects);
+    j.set("dropped_fragments", dropped_fragments).set("dropped_fragment_voxels", dropped_fragment_voxels);
     j.set("rest_pose_error", rest_pose_error);
     j.set("bone_voxels", bone_voxels).set("skeleton_components", skeleton_components);
     Json nb = Json::array();
@@ -485,6 +494,7 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
     const int root = rig.find_joint(schema.root_joint);
     if (root < 0) throw SchemaError("root_joint '" + schema.root_joint + "' is not a joint of rig '" + rig.name + "'");
     out.joint_region.assign(nj, kNoRegion);
+    for (const auto& j : rig.joints) out.joint_parent.push_back(j.parent);
     for (std::size_t r = 0; r < schema.regions.size(); ++r) {
         out.region_names.push_back(schema.regions[r].name);
         for (const std::string& jn : schema.regions[r].joints) {
@@ -653,6 +663,50 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
                 cells.push_back({x + grid.lo[0], y + grid.lo[1], z + grid.lo[2]});
             }
     rep.mesh.axis_disagreement = any > 0 ? static_cast<double>(disagree) / static_cast<double>(any) : 0.0;
+    // Keep the largest face-connected component: sub-voxel features (finger
+    // tips, hair cards) otherwise become loose fragments that no bone owns.
+    {
+        std::vector<std::int32_t> comp(cells.size(), -1);
+        std::vector<std::size_t> comp_size;
+        std::vector<std::int32_t> stack;
+        const int nb[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (std::size_t s0 = 0; s0 < cells.size(); ++s0) {
+            if (comp[s0] >= 0) continue;
+            const auto id = static_cast<std::int32_t>(comp_size.size());
+            comp_size.push_back(0);
+            comp[s0] = id;
+            stack.push_back(static_cast<std::int32_t>(s0));
+            while (!stack.empty()) {
+                const auto c = static_cast<std::size_t>(stack.back());
+                stack.pop_back();
+                ++comp_size[static_cast<std::size_t>(id)];
+                for (const auto& d : nb) {
+                    const int x = cells[c][0] - grid.lo[0] + d[0], y = cells[c][1] - grid.lo[1] + d[1], z = cells[c][2] - grid.lo[2] + d[2];
+                    if (x < 0 || y < 0 || z < 0 || x >= grid.dim[0] || y >= grid.dim[1] || z >= grid.dim[2]) continue;
+                    const std::int32_t o = grid.cell[flat(x, y, z)];
+                    if (o < 0 || comp[static_cast<std::size_t>(o)] >= 0) continue;
+                    comp[static_cast<std::size_t>(o)] = id;
+                    stack.push_back(o);
+                }
+            }
+        }
+        const auto keep = static_cast<std::int32_t>(std::max_element(comp_size.begin(), comp_size.end()) - comp_size.begin());
+        if (comp_size.size() > 1) {
+            std::vector<std::array<int, 3>> kept;
+            for (std::size_t c = 0; c < cells.size(); ++c) {
+                const std::size_t f = flat(cells[c][0] - grid.lo[0], cells[c][1] - grid.lo[1], cells[c][2] - grid.lo[2]);
+                if (comp[c] == keep) {
+                    grid.cell[f] = static_cast<std::int32_t>(kept.size());
+                    kept.push_back(cells[c]);
+                } else {
+                    grid.cell[f] = -1;
+                }
+            }
+            rep.dropped_fragment_voxels = cells.size() - kept.size();
+            rep.dropped_fragments = comp_size.size() - 1;
+            cells = std::move(kept);
+        }
+    }
     if (cells.size() < 64)
         throw SchemaError("voxelisation produced only " + std::to_string(cells.size())
             + " voxels; the mesh is too thin for voxel_size " + std::to_string(h) + " or is not a closed volume");
@@ -1005,6 +1059,7 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
             if (l > best_len) { best_len = l; ba.distal_joint = ch; }
         }
         Vec3 bone_dir{};
+        ba.distal_rest = ba.distal_joint >= 0 ? rig.rest_joint_position(ba.distal_joint) : ba.pivot;
         if (ba.distal_joint >= 0) {
             bone_dir = normalized(rig.rest_joint_position(ba.distal_joint) - ba.pivot);
             ba.path_end = ba.pivot + bone_dir * std::clamp(0.3 * best_len, 1.5 * h, 0.10);
@@ -1046,6 +1101,7 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
             bc.articulations.push_back(a);
         }
         bc.effector_joint = rig.find_joint(sc.effector_joint);
+        if (bc.effector_joint >= 0) bc.effector_rest = rig.rest_joint_position(bc.effector_joint);
         if (bc.effector_joint < 0 || !rig.is_descendant(bc.effector_joint, prev_joint))
             throw SchemaError("chain '" + sc.name + "': effector_joint '" + sc.effector_joint + "' must be at or below the last articulation");
         for (const std::string& rn : sc.contact_regions) {

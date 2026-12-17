@@ -60,6 +60,11 @@ private:
     std::vector<float> depth_;
 };
 
+// Draws ASCII text (8x15 cells times `scale`) with its top-left at (x, y).
+void draw_text(AnatomyImage& image, int x, int y, const std::string& text, Rgb8 color = {235, 235, 235}, int scale = 1);
+// Darkens a rectangle (panel behind overlay text).
+void draw_panel(AnatomyImage& image, int x, int y, int w, int h, double keep = 0.35);
+
 [[nodiscard]] AnatomyImage render_anatomy(const AnatomyFrame& frame, const AnatomyCamera& camera);
 
 } // namespace sarx

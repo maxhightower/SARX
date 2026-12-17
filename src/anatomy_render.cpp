@@ -120,6 +120,42 @@ void AnatomyImage::write_ppm(const std::string& path) const {
     out.write(reinterpret_cast<const char*>(rgb_.data()), static_cast<std::streamsize>(rgb_.size()));
 }
 
+namespace {
+#include "font8x15.inc"
+}
+
+void draw_text(AnatomyImage& image, int x, int y, const std::string& text, Rgb8 color, int scale) {
+    auto& rgb = image.mutable_rgb();
+    const int w = static_cast<int>(image.width()), h = static_cast<int>(image.height());
+    int cx = x;
+    for (const char ch : text) {
+        if (ch == '\n') { cx = x; y += 16 * scale; continue; }
+        const int g = (ch >= 32 && ch <= 126) ? ch - 32 : '?' - 32;
+        for (int r = 0; r < 15; ++r)
+            for (int c = 0; c < 8; ++c) {
+                if (!(kFont8x15[g][r] & (0x80 >> c))) continue;
+                for (int sy = 0; sy < scale; ++sy)
+                    for (int sx = 0; sx < scale; ++sx) {
+                        const int px = cx + c * scale + sx, py = y + r * scale + sy;
+                        if (px < 0 || py < 0 || px >= w || py >= h) continue;
+                        const std::size_t i = (static_cast<std::size_t>(py) * static_cast<std::size_t>(w) + static_cast<std::size_t>(px)) * 3;
+                        rgb[i] = color.r; rgb[i + 1] = color.g; rgb[i + 2] = color.b;
+                    }
+            }
+        cx += 8 * scale;
+    }
+}
+
+void draw_panel(AnatomyImage& image, int x, int y, int w, int h, double keep) {
+    auto& rgb = image.mutable_rgb();
+    const int iw = static_cast<int>(image.width()), ih = static_cast<int>(image.height());
+    for (int py = std::max(0, y); py < std::min(ih, y + h); ++py)
+        for (int px = std::max(0, x); px < std::min(iw, x + w); ++px) {
+            const std::size_t i = (static_cast<std::size_t>(py) * static_cast<std::size_t>(iw) + static_cast<std::size_t>(px)) * 3;
+            for (int k = 0; k < 3; ++k) rgb[i + static_cast<std::size_t>(k)] = static_cast<std::uint8_t>(rgb[i + static_cast<std::size_t>(k)] * keep);
+        }
+}
+
 AnatomyImage render_anatomy(const AnatomyFrame& frame, const AnatomyCamera& camera) {
     AnatomyImage img(camera.width, camera.height);
     // Background gradient.

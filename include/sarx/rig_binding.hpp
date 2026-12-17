@@ -116,6 +116,9 @@ struct AnatomySchema {
     std::vector<SchemaArticulation> articulations;
     std::vector<SchemaChain> chains;
 
+    // Idle posture as DOF angles (radians); rest pose where unlisted.
+    std::vector<std::pair<std::string, double>> neutral_pose;
+
     // Reference clips by role ("walk", "idle", "upper", ...).
     std::vector<std::pair<std::string, std::string>> clips;
     [[nodiscard]] std::string clip_for(const std::string& role) const;
@@ -151,6 +154,7 @@ struct BoundArticulation {
     Vec3 path_origin{};    // on the parent segment
     Vec3 pivot{};          // joint rest position
     Vec3 path_end{};       // into the child segment
+    Vec3 distal_rest{};    // rest position of distal_joint (= pivot for a leaf)
     std::vector<BoundDof> dofs;
 };
 
@@ -160,6 +164,7 @@ struct BoundChain {
     std::string side;
     std::vector<int> articulations;  // indices into BoundAnatomy::articulations
     int effector_joint{-1};
+    Vec3 effector_rest{};  // rest world position of the effector joint
     std::vector<std::uint16_t> contact_regions;
 };
 
@@ -194,6 +199,9 @@ struct BindingReport {
     // Voxels whose dominant joint's bone is not reachable inside the solid by
     // a straight line (possible cross-limb aliasing).
     std::size_t alias_suspects{};
+    // Occupied cells not face-connected to the main body, removed at bind.
+    std::size_t dropped_fragments{};
+    std::size_t dropped_fragment_voxels{};
     // Rest-pose consistency: max |LBS_rest(v) - rest(v)| over voxels.
     double rest_pose_error{};
     // Skeleton audit.
@@ -216,6 +224,7 @@ struct BoundAnatomy {
     std::vector<std::uint16_t> voxel_region;  // per voxel (index-aligned with desc.voxels)
     std::vector<std::uint16_t> joint_region;  // per rig joint (kNoRegion above the root)
     std::vector<float> voxel_depth;           // metres below the surface
+    std::vector<int> joint_parent;            // rig hierarchy (per rig joint, -1 = root)
     std::vector<BoundArticulation> articulations;
     std::vector<BoundChain> chains;
     BindingReport report;
@@ -223,6 +232,12 @@ struct BoundAnatomy {
     [[nodiscard]] int find_region(const std::string& name) const;
     [[nodiscard]] int find_articulation(const std::string& name) const;
     [[nodiscard]] int find_chain(const std::string& name) const;
+    [[nodiscard]] bool joint_is_descendant(int joint, int ancestor) const {
+        for (int j = joint < static_cast<int>(joint_parent.size()) ? joint_parent[static_cast<std::size_t>(joint)] : -1; j >= 0;
+             j = joint_parent[static_cast<std::size_t>(j)])
+            if (j == ancestor) return true;
+        return false;
+    }
 };
 
 // Deterministic for fixed inputs: identical RigAsset + schema give an

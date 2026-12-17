@@ -33,6 +33,10 @@ add_library(sarx
     src/rig_binding.cpp
     src/anatomical_runtime.cpp
     src/runtime_backend.cpp
+    src/capability.cpp
+    src/motor.cpp
+    src/adaptive_controller.cpp
+    src/scenario.cpp
 )
 
 target_include_directories(sarx

@@ -52,37 +52,37 @@
   ],
   "articulations": [
     {"name": "waist", "joint": "spine_01", "dofs": [
-      {"name": "waist_flexion", "axis": [1, 0, 0], "limits_deg": [-25, 60], "torque": [180, 250]},
-      {"name": "waist_lateral", "axis": [0, 0, 1], "limits_deg": [-30, 30], "torque": [150, 150]},
-      {"name": "waist_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [90, 90]}]},
+      {"name": "waist_flexion", "axis": [1, 0, 0], "limits_deg": [-25, 60], "torque": [200, 280]},
+      {"name": "waist_lateral", "axis": [0, 0, 1], "limits_deg": [-30, 30], "torque": [170, 170]},
+      {"name": "waist_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [100, 100]}]},
     {"name": "left_shoulder", "joint": "upperarm_l", "dofs": [
-      {"name": "left_shoulder_elevation", "axis": [0, 0, 1], "limits_deg": [-88, 80], "torque": [70, 70]},
-      {"name": "left_shoulder_forward", "axis": [0, -1, 0], "limits_deg": [-40, 120], "torque": [80, 70]},
-      {"name": "left_shoulder_twist", "axis": [1, 0, 0], "limits_deg": [-80, 80], "torque": [40, 40]}]},
+      {"name": "left_shoulder_elevation", "axis": [0, 0, 1], "limits_deg": [-88, 80], "torque": [85, 85]},
+      {"name": "left_shoulder_forward", "axis": [0, -1, 0], "limits_deg": [-40, 120], "torque": [95, 85]},
+      {"name": "left_shoulder_twist", "axis": [1, 0, 0], "limits_deg": [-80, 80], "torque": [45, 45]}]},
     {"name": "left_elbow", "joint": "lowerarm_l", "dofs": [
-      {"name": "left_elbow_flexion", "axis": [0, -1, 0], "limits_deg": [0, 145], "torque": [70, 50]}]},
+      {"name": "left_elbow_flexion", "axis": [0, -1, 0], "limits_deg": [0, 145], "torque": [75, 55]}]},
     {"name": "right_shoulder", "joint": "upperarm_r", "dofs": [
-      {"name": "right_shoulder_elevation", "axis": [0, 0, -1], "limits_deg": [-88, 80], "torque": [70, 70]},
-      {"name": "right_shoulder_forward", "axis": [0, 1, 0], "limits_deg": [-40, 120], "torque": [80, 70]},
-      {"name": "right_shoulder_twist", "axis": [-1, 0, 0], "limits_deg": [-80, 80], "torque": [40, 40]}]},
+      {"name": "right_shoulder_elevation", "axis": [0, 0, -1], "limits_deg": [-88, 80], "torque": [85, 85]},
+      {"name": "right_shoulder_forward", "axis": [0, 1, 0], "limits_deg": [-40, 120], "torque": [95, 85]},
+      {"name": "right_shoulder_twist", "axis": [-1, 0, 0], "limits_deg": [-80, 80], "torque": [45, 45]}]},
     {"name": "right_elbow", "joint": "lowerarm_r", "dofs": [
-      {"name": "right_elbow_flexion", "axis": [0, 1, 0], "limits_deg": [0, 145], "torque": [70, 50]}]},
+      {"name": "right_elbow_flexion", "axis": [0, 1, 0], "limits_deg": [0, 145], "torque": [75, 55]}]},
     {"name": "left_hip", "joint": "thigh_l", "dofs": [
-      {"name": "left_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [140, 190]},
-      {"name": "left_hip_abduction", "axis": [0, 0, 1], "limits_deg": [-25, 45], "torque": [110, 110]},
-      {"name": "left_hip_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [60, 60]}]},
+      {"name": "left_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [160, 250]},
+      {"name": "left_hip_abduction", "axis": [0, 0, 1], "limits_deg": [-25, 45], "torque": [180, 150]},
+      {"name": "left_hip_twist", "axis": [0, 1, 0], "limits_deg": [-40, 40], "torque": [70, 70]}]},
     {"name": "left_knee", "joint": "calf_l", "dofs": [
-      {"name": "left_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [110, 220]}]},
+      {"name": "left_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [130, 260]}]},
     {"name": "left_ankle", "joint": "foot_l", "dofs": [
-      {"name": "left_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [150, 45], "side_positive": [0, 0, -1]}]},
+      {"name": "left_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [160, 50], "side_positive": [0, 0, -1]}]},
     {"name": "right_hip", "joint": "thigh_r", "dofs": [
-      {"name": "right_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [140, 190]},
-      {"name": "right_hip_abduction", "axis": [0, 0, -1], "limits_deg": [-25, 45], "torque": [110, 110]},
-      {"name": "right_hip_twist", "axis": [0, -1, 0], "limits_deg": [-40, 40], "torque": [60, 60]}]},
+      {"name": "right_hip_flexion", "axis": [-1, 0, 0], "limits_deg": [-30, 115], "torque": [160, 250]},
+      {"name": "right_hip_abduction", "axis": [0, 0, -1], "limits_deg": [-25, 45], "torque": [180, 150]},
+      {"name": "right_hip_twist", "axis": [0, -1, 0], "limits_deg": [-40, 40], "torque": [70, 70]}]},
     {"name": "right_knee", "joint": "calf_r", "dofs": [
-      {"name": "right_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [110, 220]}]},
+      {"name": "right_knee_flexion", "axis": [1, 0, 0], "limits_deg": [0, 140], "torque": [130, 260]}]},
     {"name": "right_ankle", "joint": "foot_r", "dofs": [
-      {"name": "right_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [150, 45], "side_positive": [0, 0, -1]}]}
+      {"name": "right_ankle_plantar", "axis": [1, 0, 0], "limits_deg": [-25, 45], "torque": [160, 50], "side_positive": [0, 0, -1]}]}
   ],
   "chains": [
     {"name": "left_leg", "type": "leg", "side": "left", "articulations": ["left_hip", "left_knee", "left_ankle"],
@@ -94,5 +94,6 @@
     {"name": "right_arm", "type": "arm", "side": "right", "articulations": ["right_shoulder", "right_elbow"],
      "effector_joint": "hand_r", "contact_regions": ["right_hand"]}
   ],
+  "neutral_pose_deg": {"left_shoulder_elevation": -72, "right_shoulder_elevation": -72, "left_elbow_flexion": 12, "right_elbow_flexion": 12},
   "clips": {"walk": "Walk_Loop", "idle": "Idle_Loop", "upper": "Punch_Jab"}
 }
