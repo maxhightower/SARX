@@ -102,7 +102,9 @@ std::unique_ptr<Scenario> Scenario::load(const std::string& path) {
 Scenario::Scenario(const Json& doc, const std::string& base_dir) : doc_(doc) {
     name_ = doc.string_or("name", "scenario");
     std::string schema_path = doc.at("schema").as_string("schema");
-    if (!schema_path.empty() && schema_path[0] != '/') schema_path = base_dir + "/" + schema_path;
+    // Absolute on POSIX ("/...") or Windows ("C:..."); otherwise relative to the scenario file.
+    const bool absolute = !schema_path.empty() && (schema_path[0] == '/' || schema_path[0] == '\\' || (schema_path.size() > 1 && schema_path[1] == ':'));
+    if (!schema_path.empty() && !absolute) schema_path = base_dir + "/" + schema_path;
     AnatomySchema schema = load_anatomy_schema(schema_path);
     if (doc.number_or("voxel_size", 0.0) > 0.0) schema.voxel_size = doc.number_or("voxel_size", 0.0);
     const RigAsset rig = load_schema_rig(schema);
