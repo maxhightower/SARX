@@ -1311,6 +1311,7 @@ void AnatomyBody::break_bond(std::size_t bond) {
     if (!bond_active_[bond]) return;
     bond_active_[bond] = 0u;
     bone_clusters_dirty_ = true;
+    ++topology_revision_;
     bond_hp_[bond] = 0.0f;
     const int axis = bond_axis_[bond];
     face_wounds_[bond_a_[bond]] |= static_cast<std::uint8_t>(1u << (axis * 2 + 1));
@@ -1321,6 +1322,7 @@ void AnatomyBody::break_bond(std::size_t bond) {
 void AnatomyBody::kill_voxel(std::uint32_t v) {
     if (!alive_[v]) return;
     alive_[v] = 0u;
+    ++topology_revision_;
     bone_clusters_dirty_ = true;
     for (int slot = 0; slot < 6; ++slot) {
         const std::uint32_t b = face_bond_[v][slot];
@@ -1409,6 +1411,52 @@ std::size_t AnatomyBody::component_of(std::uint32_t voxel) {
     if (topology_dirty_) rebuild_components();
     const auto c = component_of_[voxel];
     return c == kNone ? std::numeric_limits<std::size_t>::max() : c;
+}
+
+// ---------------------------------------------------------------------------
+// Unified-runtime hooks
+// ---------------------------------------------------------------------------
+
+std::uint16_t AnatomyBody::voxel_primary_joint(std::uint32_t v) const {
+    int best = -1;
+    for (int k = 0; k < 4; ++k) {
+        if (joints_[v][k] == kNoJoint || weights_[v][k] <= 0.0f) continue;
+        if (best < 0 || weights_[v][k] > weights_[v][best]) best = k;
+    }
+    return best < 0 ? kNoJoint : joints_[v][best];
+}
+
+bool AnatomyBody::damage_bond(std::size_t bond, double joules) {
+    if (bond >= bond_a_.size() || !bond_active_[bond] || !(joules > 0.0)) return false;
+    const std::uint32_t va = bond_a_[bond], vb = bond_b_[bond];
+    if (kinematic_[va] || kinematic_[vb])
+        activate_sphere((voxel_center(va) + voxel_center(vb)) * 0.5, activation_halo_);
+    if (joules >= bond_hp_[bond]) {
+        break_bond(bond);
+        return true;
+    }
+    bond_hp_[bond] = static_cast<float>(bond_hp_[bond] - joules);
+    return false;
+}
+
+void AnatomyBody::destroy_voxel(std::uint32_t v) {
+    if (v >= tissue_.size() || !alive_[v]) return;
+    if (kinematic_[v]) activate_sphere(voxel_center(v), activation_halo_);
+    kill_voxel(v);
+}
+
+void AnatomyBody::revoke_rig(const std::vector<std::uint32_t>& voxels) {
+    for (const std::uint32_t v : voxels) {
+        if (v >= tissue_.size()) continue;
+        rig_enabled_[v] = 0u;
+        if (kinematic_[v] == 1) kinematic_[v] = 0u;
+    }
+}
+
+void AnatomyBody::apply_voxel_impulse(std::uint32_t v, const Vec3& impulse) {
+    if (v >= tissue_.size() || !alive_[v] || kinematic_[v] == 1) return;
+    if (kinematic_[v] == 2) activate_sphere(voxel_center(v), h_);
+    add_voxel_velocity(v, impulse * static_cast<double>(voxel_inv_mass_[v]));
 }
 
 // ---------------------------------------------------------------------------

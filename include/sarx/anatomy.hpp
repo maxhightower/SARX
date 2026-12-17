@@ -348,6 +348,30 @@ public:
     [[nodiscard]] int last_substeps() const { return last_substeps_; }
     [[nodiscard]] const TissueTable& tissues() const { return tissues_; }
 
+    // ---- unified-runtime hooks (SARX-1) -----------------------------------
+    // These expose state the runtime needs and three explicit, one-way
+    // mutations. None of them can restore a bond, a voxel or rig authority.
+    [[nodiscard]] const std::array<std::uint16_t, 4>& voxel_joints(std::uint32_t v) const { return joints_[v]; }
+    [[nodiscard]] const std::array<float, 4>& voxel_weights(std::uint32_t v) const { return weights_[v]; }
+    // Joint with the largest skin weight (kNoJoint when unbound).
+    [[nodiscard]] std::uint16_t voxel_primary_joint(std::uint32_t v) const;
+    [[nodiscard]] double voxel_mass(std::uint32_t v) const { return 1.0 / voxel_inv_mass_[v]; }
+    [[nodiscard]] bool voxel_rig_enabled(std::uint32_t v) const { return rig_enabled_[v] != 0; }
+    [[nodiscard]] Vec3 voxel_target(std::uint32_t v) const { return {target_x_[v], target_y_[v], target_z_[v]}; }
+    // Incremented whenever a bond parts or a voxel dies.
+    [[nodiscard]] std::uint64_t topology_revision() const { return topology_revision_; }
+    // Spend `joules` of sharp-edge energy on one bond. HP loss persists;
+    // returns true when the bond parted. Activates the surrounding tissue.
+    bool damage_bond(std::size_t bond, double joules);
+    // Remove one voxel (all its bonds part).
+    void destroy_voxel(std::uint32_t v);
+    // Withdraw rig drive from the listed voxels; they become simulated and
+    // never regain rig authority.
+    void revoke_rig(const std::vector<std::uint32_t>& voxels);
+    void apply_voxel_impulse(std::uint32_t v, const Vec3& impulse);
+    [[nodiscard]] bool rig_released() const { return rig_released_; }
+    [[nodiscard]] const std::vector<std::uint16_t>& root_joints() const { return root_joints_; }
+
     // Order-independent digest of all particle positions and topology flags.
     [[nodiscard]] std::uint64_t state_hash() const;
 
@@ -434,6 +458,7 @@ private:
     std::array<std::vector<std::uint32_t>, 3> dyn_bonds_;
 
     bool topology_dirty_{true};
+    std::uint64_t topology_revision_{0};
     std::vector<AnatomyComponent> components_;
     std::vector<std::uint32_t> component_of_;
 
