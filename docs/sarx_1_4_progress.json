@@ -1,0 +1,257 @@
+{
+ "handoff": "SARX-1 through SARX-4",
+ "branch": "claude/great-brown-x1gqzo",
+ "branch_note": "handoff suggested research/sarx-1-4-unified-anatomical-motion; this session is restricted to the branch above",
+ "code_sha_tested": "3bb5d860b08849e3c741142442101ae4c19eff08",
+ "machine": "shared 4-vCPU Intel Xeon 2.10GHz Linux VM, GCC, Release",
+ "ctest": {
+  "full": {
+   "command": "ctest --test-dir build --output-on-failure",
+   "entries": 34,
+   "passed": 31,
+   "failed": 3,
+   "exit_code": 8,
+   "failed_tests": [
+    "sarx_s2b_skin_error_gate",
+    "sarx_s4_B",
+    "sarx_s4_G"
+   ],
+   "log": "evidence/sarx_1_4/logs/ctest_full.txt"
+  },
+  "library_only": {
+   "command": "cmake -S . -B build-lib -DSARX_BUILD_TOOLS=OFF && cmake --build build-lib && ctest --test-dir build-lib",
+   "entries": 16,
+   "passed": 13,
+   "failed": 3,
+   "log": "evidence/sarx_1_4/logs/ctest_library_only.txt"
+  }
+ },
+ "ci": {
+  "linux": "see final report",
+  "windows": "not verified locally; see final report"
+ },
+ "milestones": {
+  "SARX-1": {
+   "verdict": "PASS",
+   "gates": [
+    {
+     "gate": "S1-A",
+     "verdict": "PASS",
+     "command": "per-branch configure/build/ctest",
+     "log": "evidence/sarx_1_4/baselines/SUMMARY.txt",
+     "note": "nine input branches, all exit 0"
+    },
+    {
+     "gate": "S1-B",
+     "verdict": "PASS",
+     "command": "library-only build + examples/minimal_consumer",
+     "log": "evidence/sarx_1_4/logs/minimal_consumer.txt",
+     "note": "consumer exit 0"
+    },
+    {
+     "gate": "S1-C",
+     "verdict": "PASS",
+     "command": "./build/sarx_unified_runtime_tests",
+     "log": "evidence/sarx_1_4/logs/ctest_full.txt",
+     "note": ""
+    },
+    {
+     "gate": "S1-D",
+     "verdict": "PASS",
+     "command": "ctest --test-dir build --output-on-failure",
+     "log": "evidence/sarx_1_4/logs/ctest_full.txt",
+     "note": "E1-A remains BLOCKED_ON_AUTHORED_ELBOW_MOTION"
+    },
+    {
+     "gate": "S1-E",
+     "verdict": "PASS",
+     "command": "sarx_anatomy_bench before/after, two alternating passes",
+     "log": "evidence/sarx_1_4/bench/v05_before_after.txt",
+     "note": "pass 1 wounded p95 +22%, pass 2 +0.6%; run-to-run spread exceeds the difference"
+    }
+   ]
+  },
+  "SARX-2": {
+   "verdict": "PARTIAL",
+   "gates": [
+    {
+     "gate": "S2-A",
+     "verdict": "PASS",
+     "command": "./build/sarx_rig_binding_tests",
+     "log": "evidence/sarx_1_4/logs/s2_rig_binding.txt",
+     "note": ""
+    },
+    {
+     "gate": "S2-B",
+     "verdict": "FAIL",
+     "command": "./build/sarx_rig_binding_tests --skin-gate",
+     "log": "evidence/sarx_1_4/logs/s2_rig_binding.txt",
+     "note": "22 of 412 thresholds exceeded; exit 1; open"
+    },
+    {
+     "gate": "S2-C",
+     "verdict": "PASS",
+     "command": "./build/sarx_rig_binding_tests",
+     "log": "evidence/sarx_1_4/logs/s2_rig_binding.txt",
+     "note": ""
+    },
+    {
+     "gate": "S2-D",
+     "verdict": "PASS",
+     "command": "sarx_unified run scenarios/video1_layers_animation_damage.json --video --view split",
+     "log": "evidence/sarx_1_4/videos/video1_layers_animation_damage.mp4",
+     "note": "inspected; user is final visual authority"
+    },
+    {
+     "gate": "S2-E",
+     "verdict": "PARTIAL",
+     "command": "./build/sarx_rig_binding_tests",
+     "log": "evidence/sarx_1_4/logs/s2_rig_binding.txt",
+     "note": "Quaternius rejected at 5 cm (hand region owns no voxels)"
+    }
+   ]
+  },
+  "SARX-3": {
+   "verdict": "PASS",
+   "gates": [
+    {
+     "gate": "S3-A",
+     "verdict": "PASS",
+     "command": "./build/sarx_capability_tests",
+     "log": "evidence/sarx_1_4/logs/s3_capability.txt",
+     "note": "539 checks, exit 0"
+    },
+    {
+     "gate": "S3-B",
+     "verdict": "PASS",
+     "command": "./build/sarx_capability_tests",
+     "log": "evidence/sarx_1_4/logs/s3_capability.txt",
+     "note": "539 checks, exit 0"
+    },
+    {
+     "gate": "S3-C",
+     "verdict": "PASS",
+     "command": "./build/sarx_capability_tests",
+     "log": "evidence/sarx_1_4/logs/s3_capability.txt",
+     "note": "539 checks, exit 0"
+    },
+    {
+     "gate": "S3-D",
+     "verdict": "PASS",
+     "command": "./build/sarx_capability_tests",
+     "log": "evidence/sarx_1_4/logs/s3_capability.txt",
+     "note": "539 checks, exit 0"
+    },
+    {
+     "gate": "S3-E",
+     "verdict": "PASS",
+     "command": "./build/sarx_capability_tests",
+     "log": "evidence/sarx_1_4/logs/s3_capability.txt",
+     "note": "539 checks, exit 0"
+    }
+   ]
+  },
+  "SARX-4": {
+   "verdict": "PARTIAL",
+   "held_out": {
+    "quaternius_knee_crush_J": [
+     500,
+     700
+    ],
+    "brawler_knee_crush_J": [
+     250,
+     350
+    ],
+    "first_run_logs": "evidence/sarx_1_4/logs/s4_first_run/"
+   },
+   "gates": [
+    {
+     "gate": "S4-A",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests A",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "10/10; first run failed the turn threshold (0.59 < 0.6), controller fixed, threshold unchanged"
+    },
+    {
+     "gate": "S4-B",
+     "verdict": "PARTIAL",
+     "command": "./build/sarx_adaptive_tests B",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "26/27; at 500 J the ablation covers more distance than the adaptive gait; exit 1"
+    },
+    {
+     "gate": "S4-C",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests C",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "10/10"
+    },
+    {
+     "gate": "S4-D",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests D",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "13/13"
+    },
+    {
+     "gate": "S4-E",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests E",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "17/17"
+    },
+    {
+     "gate": "S4-F",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests F",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "19/19; a phase counter-example on the second rig is documented in the acceptance report"
+    },
+    {
+     "gate": "S4-G",
+     "verdict": "PARTIAL",
+     "command": "./build/sarx_adaptive_tests G",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "62/64; brawler intact gait: foot drift 0.039 m > 0.03, balance margin -0.079 m < -0.05; exit 1"
+    },
+    {
+     "gate": "S4-H",
+     "verdict": "PASS",
+     "command": "./build/sarx_adaptive_tests H",
+     "log": "evidence/sarx_1_4/logs/s4_matrix.txt",
+     "note": "22/22"
+    }
+   ]
+  }
+ },
+ "media": {
+  "directory": "evidence/sarx_1_4/videos",
+  "checksums": "evidence/sarx_1_4/videos/SHA256SUMS",
+  "files": [
+   "video1_layers_animation_damage.mp4",
+   "video2_graded_same_command.mp4",
+   "video3_walk_injury_adapted_gait.mp4",
+   "video4_loss_of_support_fall.mp4",
+   "video5_reach_progressive.mp4",
+   "video6_second_character.mp4"
+  ],
+  "inspected": true
+ },
+ "benchmarks": [
+  "evidence/sarx_1_4/bench/v05_before_after.txt",
+  "evidence/sarx_1_4/bench/unified_quaternius.tsv",
+  "evidence/sarx_1_4/bench/unified_brawler.tsv"
+ ],
+ "documents": [
+  "docs/sarx_1_4_acceptance.md",
+  "docs/sarx_1_4_architecture.md",
+  "docs/sarx_1_4_schema.md"
+ ],
+ "blocked": [
+  {
+   "item": "M2-E1 E1-A",
+   "status": "BLOCKED_ON_AUTHORED_ELBOW_MOTION",
+   "note": "untouched by this work"
+  }
+ ]
+}

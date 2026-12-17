@@ -1,0 +1,79 @@
+S4-A s4a_q_walk_turn_stop             final=stand          dist=2.70 m slip=0.012 m replans=0 min_margin=-0.044 min_height=0.95 min_stride=1.00 fell=no result=''
+     reason: stopped
+     heading change during the turn: 1.01 rad (commanded 1.00)
+SARX-4 acceptance group A: all 10 checks passed
+exit 0
+S4-B s4b_q_knee_e500                  final=walk           dist=2.58 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e500_ablation         final=walk           dist=3.23 m slip=0.158 m replans=1 min_margin=-0.050 min_height=0.83 min_stride=1.00 fell=no result=''
+     reason: walking
+     left_knee_flexion- capacity after injury 0.446; distance after injury: adaptive 1.43 m, ablation 2.08 m
+FAIL: s4b_q_knee_e500: adaptive covers at least the ablation's distance
+S4-B s4b_q_knee_e700                  final=walk           dist=2.23 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.45 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e700_ablation         final=down           dist=1.70 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: left_hip_twist left_knee_flexion 
+     left_knee_flexion- capacity after injury 0.224; distance after injury: adaptive 1.08 m, ablation 0.55 m
+SARX-4 acceptance group B: 1 of 27 checks FAILED
+exit 1
+S4-C s4c_q_sever_stance               final=down           dist=0.69 m slip=0.002 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=1.00 fell=yes result=''
+     reason: left_leg lost (effector 0% attached) while bearing weight
+     fall began 0.017 s after the injury; body COM height 0.10 m at the end (1.02 m walking); islands 2
+SARX-4 acceptance group C: all 10 checks passed
+exit 0
+S4-D s4d_q_reach_partial_e200         final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.099 min_height=1.00 min_stride=1.00 fell=no result='reached:right_arm'
+     reason: reach complete
+     right arm motor capacity 0.58
+S4-D s4d_q_reach_partial_e320         final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.099 min_height=1.00 min_stride=1.00 fell=no result='reached:left_arm'
+     reason: reach complete
+     right arm motor capacity 0.33, effector attached 100%
+SARX-4 acceptance group D: all 13 checks passed
+exit 0
+S4-E s4e_q_reach_sever_alt            final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='reached:left_arm'
+     reason: reach complete
+S4-E s4e_q_reach_sever_noalt          final=stand          dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm already abandoned; left_arm out of reach: '
+     reason: reach infeasible: right_arm already abandoned; left_arm out of reach: target 0.69 m from the shoulder, usable length 0.48 m; 
+SARX-4 acceptance group E: all 17 checks passed
+exit 0
+S4-F s4f_q_multi_a                    final=walk           dist=2.97 m slip=0.148 m replans=4 min_margin=-0.034 min_height=0.92 min_stride=0.45 fell=no result=''
+     reason: walking
+     replay: state 34dcddaa5b6c0399 / 34dcddaa5b6c0399, 450 frames
+S4-F s4f_q_multi_b                    final=walk           dist=3.02 m slip=0.157 m replans=4 min_margin=-0.042 min_height=0.92 min_stride=0.45 fell=no result=''
+     reason: walking
+     replay: state 3542c189652ab115 / 3542c189652ab115, 450 frames
+SARX-4 acceptance group F: all 19 checks passed
+exit 0
+S4-G s4g_b_walk_turn_stop             final=stand          dist=3.04 m slip=0.039 m replans=0 min_margin=-0.079 min_height=0.87 min_stride=1.00 fell=no result=''
+     reason: stopped
+FAIL: s4g_b_walk_turn_stop: planted feet stay within 3 cm
+     heading change during the turn: 1.01 rad (commanded 1.00)
+FAIL: s4g_b_walk_turn_stop: balance margin never below the fall threshold
+S4-G s4g_b_knee_e250                  final=walk           dist=2.98 m slip=0.021 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e250_ablation         final=down           dist=1.76 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.80 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 78% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.587; distance after injury: adaptive 1.69 m, ablation 0.47 m
+S4-G s4g_b_knee_e350                  final=walk           dist=2.85 m slip=0.063 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.60 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e350_ablation         final=down           dist=1.70 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.422; distance after injury: adaptive 1.56 m, ablation 0.41 m
+S4-G s4g_b_sever_stance               final=down           dist=0.78 m slip=0.018 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=1.00 fell=yes result=''
+     reason: leg_L lost (effector 0% attached) while bearing weight
+     fall began 0.017 s after the injury; body COM height 0.09 m at the end (0.76 m walking); islands 2
+S4-G s4g_b_reach_sever_alt            final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='reached:arm_L'
+     reason: reach complete
+S4-G s4g_b_reach_sever_noalt          final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='failed: arm_R already abandoned; arm_L out of reach: target '
+     reason: reach infeasible: arm_R already abandoned; arm_L out of reach: target 0.70 m from the shoulder, usable length 0.64 m; 
+SARX-4 acceptance group G: 2 of 64 checks FAILED
+exit 1
+S4-H s4h_q_unreachable                final=stand          dist=0.03 m slip=0.000 m replans=0 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm out of reach: target 1.55 m from the shoul'
+     reason: reach infeasible: right_arm out of reach: target 1.55 m from the shoulder, usable length 0.48 m; left_arm out of reach: target 1.55 m from the shoulde
+S4-H s4h_q_too_heavy                  final=stand          dist=0.03 m slip=0.000 m replans=0 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=no result='failed: right_arm cannot hold the target pose: right_shoulde'
+     reason: reach infeasible: right_arm cannot hold the target pose: right_shoulder_twist needs 259% of its torque budget; left_arm cannot hold the target pose: l
+S4-H s4h_q_walk_one_leg               final=single_support dist=0.16 m slip=0.000 m replans=1 min_margin=-0.061 min_height=1.00 min_stride=1.00 fell=no result=''
+     reason: left_leg lost (effector 0% attached); balancing on right_leg
+S4-H s4h_q_both_knees                 final=down           dist=0.03 m slip=0.000 m replans=1 min_margin=+0.118 min_height=1.00 min_stride=1.00 fell=yes result=''
+     reason: left_leg cannot hold single support: left_knee_flexion has no torque in the needed direction; no supporting limb remains
+SARX-4 acceptance group H: all 22 checks passed
+exit 0
