@@ -86,6 +86,7 @@ struct JointCapability {
     double distal_shaft{1.0};     // bottleneck of the distal bone cross-section
     double load_capacity{1.0};    // min of the two
     bool distal_attached{true};   // distal bone still on the rig skeleton
+    bool capsular{false};         // load path is the soft-tissue capsule (no bony contact at this resolution)
     // Co-contraction stiffness scale per DOF = min(agonist, antagonist).
     std::vector<double> stiffness;
     AnatomyIslandId distal_island{kNoAnatomyIsland};
@@ -150,7 +151,11 @@ public:
     CapabilityModel(const BoundAnatomy& bound, const AnatomicalRuntime& rest_runtime,
                     CapabilityThresholds thresholds = {});
 
-    [[nodiscard]] CapabilitySnapshot evaluate(const AnatomicalRuntime& runtime) const;
+    // `prospective` (SARX-4R6): capability the anatomy would have if the rig
+    // were re-acquired -- the blanket "released = passive" rule is skipped,
+    // every anatomical rule (attachment to the main island, levers, tissue,
+    // fail-closed Unknown) still applies.
+    [[nodiscard]] CapabilitySnapshot evaluate(const AnatomicalRuntime& runtime, bool prospective = false) const;
 
     [[nodiscard]] std::size_t dof_count() const { return dofs_.size(); }
     struct DofRef {
@@ -192,7 +197,8 @@ private:
     };
     struct JointGeometry {
         std::string name;
-        std::vector<std::uint32_t> across_bonds;  // bone-bone bonds across the joint
+        std::vector<std::uint32_t> across_bonds;  // bone-bone bonds across the joint (or capsule bonds)
+        bool capsular{false};                     // no bony contact at this resolution: soft-tissue capsule
         std::vector<std::uint32_t> distal_bone;   // distal bone voxels near the pivot
         struct Cross { std::uint32_t bond; std::int32_t boundary; };
         std::vector<Cross> shaft_cross;

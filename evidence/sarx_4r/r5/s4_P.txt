@@ -1,0 +1,8 @@
+     s4b_q_knee_e500 prediction at 3.52 s: chose 'stride 1.00 knee 0.5' (10 candidates, 10055 ms)
+     s4b_q_knee_e700 prediction at 3.52 s: chose 'stride 0.60 knee 0.0' (10 candidates, 9157 ms)
+     s4g_b_knee_e350 prediction at 3.52 s: chose 'stride 0.45 knee 0.0' (10 candidates, 3371 ms)
+SARX-4 acceptance group P: all 11 checks passed
+
+real	1m29.319s
+user	1m29.585s
+sys	0m18.607s

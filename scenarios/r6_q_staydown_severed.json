@@ -1,0 +1,29 @@
+{
+ "name": "r6_q_staydown_severed",
+ "purpose": "impossible: lower left leg severed while walking; must stay down and say why",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 12.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 2.6,
+   "label": "sever at left_knee",
+   "damage": {
+    "type": "sever",
+    "articulation": "left_knee",
+    "along": -0.5,
+    "radius": 0.16
+   }
+  }
+ ]
+}

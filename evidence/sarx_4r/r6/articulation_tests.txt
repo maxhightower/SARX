@@ -1,0 +1,2 @@
+video6 with predictive adaptation: does not fall, final mode single_support
+sarx_articulation_tests: all 207 checks passed

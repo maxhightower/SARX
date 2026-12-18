@@ -1,0 +1,22 @@
+{"energy": 250, "t": 2.5, "a_fell": true, "b_fell": true, "a_dist": 0.91497436, "b_dist": 0.917292958, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 250, "t": 2.75, "a_fell": true, "b_fell": true, "a_dist": 1.66655466, "b_dist": 1.62326837, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 250, "t": 3.0, "a_fell": true, "b_fell": true, "a_dist": 1.55186276, "b_dist": 1.56984573, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 250, "t": 3.25, "a_fell": true, "b_fell": true, "a_dist": 1.63245175, "b_dist": 1.57750677, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 250, "t": 3.5, "a_fell": false, "b_fell": true, "a_dist": 2.7358194, "b_dist": 1.57620155, "pre_margin": -0.0160497, "ok_nofall": true, "ok_dist": true, "ok_margin": true}
+{"energy": 250, "t": 3.75, "a_fell": true, "b_fell": true, "a_dist": 1.57132355, "b_dist": 1.57234176, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 250, "t": 4.0, "a_fell": true, "b_fell": true, "a_dist": 1.62904794, "b_dist": 1.62092592, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 350, "t": 2.5, "a_fell": true, "b_fell": true, "a_dist": 0.901416658, "b_dist": 0.91349448, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 350, "t": 2.75, "a_fell": true, "b_fell": true, "a_dist": 0.978884421, "b_dist": 0.982386756, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 350, "t": 3.0, "a_fell": true, "b_fell": true, "a_dist": 1.43984481, "b_dist": 1.54825981, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 350, "t": 3.25, "a_fell": false, "b_fell": true, "a_dist": 2.28835688, "b_dist": 1.55625344, "pre_margin": -0.0160497, "ok_nofall": true, "ok_dist": true, "ok_margin": true}
+{"energy": 350, "t": 3.5, "a_fell": true, "b_fell": true, "a_dist": 1.7377576, "b_dist": 1.55486528, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 350, "t": 3.75, "a_fell": true, "b_fell": true, "a_dist": 1.54905257, "b_dist": 1.55084363, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 350, "t": 4.0, "a_fell": true, "b_fell": true, "a_dist": 1.59794966, "b_dist": 1.59879846, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 500, "t": 2.5, "a_fell": true, "b_fell": true, "a_dist": 0.903698435, "b_dist": 0.903021975, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 500, "t": 2.75, "a_fell": true, "b_fell": true, "a_dist": 0.975740847, "b_dist": 0.982210428, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 500, "t": 3.0, "a_fell": true, "b_fell": true, "a_dist": 1.33450373, "b_dist": 1.53304645, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+{"energy": 500, "t": 3.25, "a_fell": false, "b_fell": true, "a_dist": 2.17959247, "b_dist": 1.51657222, "pre_margin": -0.0160497, "ok_nofall": true, "ok_dist": true, "ok_margin": true}
+{"energy": 500, "t": 3.5, "a_fell": true, "b_fell": true, "a_dist": 1.75746513, "b_dist": 1.5147082, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 500, "t": 3.75, "a_fell": true, "b_fell": true, "a_dist": 1.53695371, "b_dist": 1.53695371, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": true, "ok_margin": true}
+{"energy": 500, "t": 4.0, "a_fell": true, "b_fell": true, "a_dist": 1.57183649, "b_dist": 1.58932785, "pre_margin": -0.0160497, "ok_nofall": false, "ok_dist": false, "ok_margin": true}
+pairs 21: no-fall 3/21; adaptive>=ablation 10/21; pre-injury margin 21/21

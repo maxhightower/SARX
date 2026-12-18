@@ -1,0 +1,1 @@
+sarx_articulation_tests: all 206 checks passed

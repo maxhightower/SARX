@@ -1,0 +1,19 @@
+{
+  "name": "s4c_q_sever_stance",
+  "frames": 330,
+  "voxels": 5418,
+  "final_mode": "down",
+  "final_reason": "left_leg lost (effector 0% attached) while bearing weight",
+  "action_result": "",
+  "distance": 0.692959983,
+  "foot_slip_max": 0.00153970387,
+  "replans": 1,
+  "state_digest": "cb8fefdb19061aaa",
+  "timing": {
+    "control_ms_median": 0.00121999998,
+    "control_ms_p95": 0.0778819993,
+    "physics_ms_median": 1.267904,
+    "physics_ms_p95": 157.205187
+  }
+}
+

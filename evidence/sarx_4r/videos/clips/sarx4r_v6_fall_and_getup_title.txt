@@ -1,0 +1,7 @@
+SARX-4R video 6: fall and get-up (R6)
+
+intact: Quaternius prone, supine; brawler prone, supine
+injured: Quaternius left knee damaged; Quaternius forearm lost
+impossible: left leg severed -> stays down with a stated reason
+PENDING_USER_REVIEW
+source 2e29d52

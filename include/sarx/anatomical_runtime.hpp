@@ -110,6 +110,7 @@ enum class AnatomyEventKind : std::uint8_t {
     RigRevoked,
     RegionLost,
     Tear,
+    RigReacquired,
 };
 [[nodiscard]] const char* anatomy_event_kind_name(AnatomyEventKind kind);
 
@@ -188,6 +189,9 @@ public:
     void step(double dt);
     // Whole-entity passive mode (death / fall): every voxel is simulated.
     void release_rig();
+    // SARX-4R6: see AnatomyBody::reacquire_rig. `pose` is the measured pose to start from.
+    void reacquire_rig(const std::vector<JointTransform>& pose, double blend_time);
+    [[nodiscard]] bool measured_joint_transform(std::uint16_t joint, JointTransform& out) { return body_.physical_joint_transform(joint, out); }
     [[nodiscard]] std::uint64_t tick() const { return tick_; }
 
     // ---- damage (transactional) -----------------------------------------

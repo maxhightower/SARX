@@ -1,0 +1,6 @@
+SARX-4R video 5: held-out partial injuries (not used to tune R5)
+
+1-2. brawler knee 250 J / 350 J: left adaptive, right ablation (S4-G).
+3-4. Quaternius right shoulder crushed 200 J / 320 J during a loaded reach (S4-D).
+PENDING_USER_REVIEW
+source 2e29d52

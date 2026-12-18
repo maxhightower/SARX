@@ -1,0 +1,17 @@
+## legacy joints ablations, s4c_q_sever_stance
+# A: true cluster masses (no stack/grounded weight scaling)
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1079 J  E max=4.047e+04 J (ratio 37.5169)  KE max=4.009e+04 J  max joint gap=0.03372 m  max speed=249.3 m/s  lowest=-0.0043 m  finite=1
+  islands=58  bonds live start/release/end=13957/13911/13023  farthest voxel from main island centre=92.912 m  main island radius=0.804 m  fragments=27 joints=19
+# B: articular bone-bone lattice bonds not solved
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1077 J  E max=1.254e+05 J (ratio 116.5252)  KE max=1.244e+05 J  max joint gap=0.1283 m  max speed=334.5 m/s  lowest=-0.0043 m  finite=1
+  islands=130  bonds live start/release/end=13957/13911/11639  farthest voxel from main island centre=133.431 m  main island radius=0.535 m  fragments=28 joints=18
+# C: both
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1079 J  E max=3.598e+04 J (ratio 33.3584)  KE max=3.56e+04 J  max joint gap=0.06479 m  max speed=244.8 m/s  lowest=-0.0039 m  finite=1
+  islands=44  bonds live start/release/end=13957/13911/12959  farthest voxel from main island centre=72.146 m  main island radius=0.513 m  fragments=27 joints=19
+# D: rigid pivot joints with true inertia, but tissue bonds still zero-gap (pose strain kept)
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1076 J  E max=1076 J (ratio 1.0000)  KE max=659.5 J  max joint gap=0.006539 m  max speed=22.81 m/s  lowest=-0.0111 m  finite=1
+  islands=2  bonds live start/release/end=13957/13911/13895  farthest voxel from main island centre=1.137 m  main island radius=1.137 m  fragments=27 joints=19

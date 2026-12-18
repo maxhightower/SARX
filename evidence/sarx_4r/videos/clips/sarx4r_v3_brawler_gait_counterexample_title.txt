@@ -1,0 +1,7 @@
+SARX-4R video 3: brawler gait and the 350 J / 3.0 s counter-example (R4/R5)
+
+1. intact brawler walk, turn, stop (S4-G): margin -0.028 PASS, slip 0.032 FAIL (limit 0.03)
+2. left knee crushed 350 J at t=3.0 s.  Left: adaptive (predictive).  Right: ablation.
+   Adaptive stops without falling (1.16 m); ablation covers 1.55 m, then falls. R4-C PARTIAL.
+PENDING_USER_REVIEW
+source 2e29d52

@@ -1,0 +1,32 @@
+{
+ "name": "r6_q_getup_lost_forearm",
+ "purpose": "severed forearm, then shoved: gets up; the detached forearm never regains rig authority",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 12.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.5,
+   "label": "sever at right_elbow",
+   "damage": {
+    "type": "sever",
+    "articulation": "right_elbow",
+    "along": -0.4,
+    "radius": 0.1
+   }
+  },
+  {
+   "t": 1.5,
+   "label": "shoved forward",
+   "knockdown": {
+    "velocity": [
+     0,
+     0,
+     2.5
+    ],
+    "reason": "shoved forward"
+   }
+  }
+ ]
+}

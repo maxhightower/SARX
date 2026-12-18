@@ -1,0 +1,19 @@
+{
+  "name": "r8_v1_video6_pre4r_controller",
+  "frames": 570,
+  "voxels": 5628,
+  "final_mode": "down",
+  "final_reason": "support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point ",
+  "action_result": "",
+  "distance": 1.6066315,
+  "foot_slip_max": 0.0194330834,
+  "replans": 1,
+  "state_digest": "d788a7d5f973a1dd",
+  "timing": {
+    "control_ms_median": 0.00134900026,
+    "control_ms_p95": 0.0565450005,
+    "physics_ms_median": 3.393109,
+    "physics_ms_p95": 106.599596
+  }
+}
+

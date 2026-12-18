@@ -1,0 +1,18 @@
+{
+  "name": "r6_q_getup_prone",
+  "purpose": "intact: shoved forward, falls prone, gets up",
+  "schema": "../assets/anatomy/quaternius_humanoid.json",
+  "duration": 12,
+  "fps": 60,
+  "seed": 0,
+  "events": [
+    {
+      "t": 1,
+      "label": "shoved forward",
+      "knockdown": {
+        "velocity": [0, 0, 2.5],
+        "reason": "shoved forward"
+      }
+    }
+  ]
+}

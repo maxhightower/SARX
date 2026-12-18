@@ -1,0 +1,6 @@
+scenario=s4c_q_sever_stance joints=0 legacy=0 release_frame=156
+  E at release=1077 J  E max=1077 J (ratio 1.0000)  KE max=391.5 J  max joint gap=0 m  max speed=22 m/s  lowest=-0.0055 m  finite=1
+  islands=2  bonds live start/release/end=13957/13911/13911  farthest voxel from main island centre=0.905 m  main island radius=0.905 m  fragments=27 joints=19
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1076 J  E max=1.772e+05 J (ratio 164.6779)  KE max=1.766e+05 J  max joint gap=0.1817 m  max speed=417.2 m/s  lowest=-0.0070 m  finite=1
+  islands=140  bonds live start/release/end=13957/13911/11684  farthest voxel from main island centre=242.558 m  main island radius=0.655 m  fragments=29 joints=19

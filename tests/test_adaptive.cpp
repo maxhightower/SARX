@@ -175,6 +175,39 @@ void group_b() {
     check(caps[1] < caps[0] - 0.05, "S4-B: the two held-out severities are different grades");
 }
 
+// SARX-4R5: predictive rollouts are faithful copies and the committed plan
+// matches what its rollout predicted.
+void group_p() {
+    {
+        auto a = Scenario::load(sarx_test::root() + "/scenarios/s4b_q_knee_e500.json");
+        while (a->frames().size() < 230) a->advance();
+        auto b = a->rollout_copy();
+        for (int i = 0; i < 60; ++i) { a->advance(); b->advance(); }
+        check(a->runtime().state_digest() == b->runtime().state_digest(), "S4-P: a rollout copy continues bit-identically (state digest)");
+        check(a->controller().status().distance == b->controller().status().distance && a->controller().status().mode == b->controller().status().mode,
+              "S4-P: a rollout copy continues bit-identically (controller)");
+    }
+    for (const std::string file : {"s4b_q_knee_e500", "s4b_q_knee_e700", "s4g_b_knee_e350"}) {
+        const Run r(file), ab(file + "_ablation");
+        const auto& preds = r.sc->predictions();
+        check(!preds.empty(), file + ": the damage replan is followed by a predictive decision");
+        check(ab.sc->predictions().empty(), file + "_ablation: the ablation never predicts");
+        for (const auto& p : preds) {
+            double chosen = -1e300;
+            for (const auto& [label, score] : p.scores)
+                if (label == p.chosen) chosen = score;
+            std::printf("     %s prediction at %.2f s: chose '%s' (%zu candidates, %.0f ms)\n", file.c_str(), p.time, p.chosen.c_str(), p.scores.size(), p.wall_ms);
+            if (chosen > -250.0) {
+                bool fell_in_horizon = false;
+                for (const ScenarioFrame& f : r.sc->frames())
+                    if (f.time > p.time && f.time <= p.time + r.sc->controller().config().predict_horizon - 1e-9)
+                        fell_in_horizon = fell_in_horizon || f.mode == ControlMode::Falling || f.mode == ControlMode::Down;
+                check(!fell_in_horizon, file + ": the committed plan does not fall within its predicted horizon");
+            }
+        }
+    }
+}
+
 void group_c() { support_loss("S4-C", "s4c_q_sever_stance", "left_leg"); }
 
 void group_d() {
@@ -275,7 +308,7 @@ void group_h() {
 int main(int argc, char** argv) {
     const std::string which = argc > 1 ? argv[1] : "all";
     struct G { const char* id; void (*fn)(); };
-    const G groups[] = {{"A", group_a}, {"B", group_b}, {"C", group_c}, {"D", group_d}, {"E", group_e}, {"F", group_f}, {"G", group_g}, {"H", group_h}};
+    const G groups[] = {{"A", group_a}, {"B", group_b}, {"C", group_c}, {"D", group_d}, {"E", group_e}, {"F", group_f}, {"G", group_g}, {"H", group_h}, {"P", group_p}};
     bool ran = false;
     for (const G& g : groups)
         if (which == "all" || which == g.id) { g.fn(); ran = true; }

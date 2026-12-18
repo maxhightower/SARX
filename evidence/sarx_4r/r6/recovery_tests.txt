@@ -1,0 +1,34 @@
+R6 r6_q_getup_prone           outcome='recovered' recovered_at=7.05 max_jump=0.037 m min_bottom=-0.006 m min_ratio_after=1.000 islands=1
+     lowest re-driven voxel at t=4.20; lowest voxel while lying passive -0.002 m
+     4.03 assessed: prone, squat 0.16 m, needs 40% of the leg budget
+     5.65 squat reached; rising
+     7.05 standing
+R6 r6_q_getup_supine          outcome='recovered' recovered_at=7.05 max_jump=0.035 m min_bottom=-0.003 m min_ratio_after=1.000 islands=1
+     lowest re-driven voxel at t=6.97; lowest voxel while lying passive -0.001 m
+     4.03 assessed: supine, squat 0.16 m, needs 40% of the leg budget
+     5.65 squat reached; rising
+     7.05 standing
+R6 r6_b_getup_prone           outcome='recovered' recovered_at=7.05 max_jump=0.039 m min_bottom=-0.017 m min_ratio_after=1.001 islands=1
+     lowest re-driven voxel at t=4.15; lowest voxel while lying passive -0.002 m
+     4.03 assessed: prone, squat 0.11 m, needs 44% of the leg budget
+     5.65 squat reached; rising
+     7.05 standing
+R6 r6_b_getup_supine          outcome='recovered' recovered_at=7.05 max_jump=0.028 m min_bottom=-0.008 m min_ratio_after=1.001 islands=1
+     lowest re-driven voxel at t=4.15; lowest voxel while lying passive -0.003 m
+     4.03 assessed: supine, squat 0.11 m, needs 44% of the leg budget
+     5.65 squat reached; rising
+     7.05 standing
+R6 r6_q_getup_injured         outcome='recovered' recovered_at=7.55 max_jump=0.039 m min_bottom=-0.006 m min_ratio_after=1.000 islands=13
+     lowest re-driven voxel at t=4.70; lowest voxel while lying passive -0.001 m
+     4.53 assessed: prone, squat 0.16 m, needs 85% of the leg budget
+     6.15 squat reached; rising
+     7.55 standing
+R6 r6_q_getup_lost_forearm    outcome='recovered' recovered_at=7.70 max_jump=0.036 m min_bottom=-0.011 m min_ratio_after=1.000 islands=2
+     lowest re-driven voxel at t=4.85; lowest voxel while lying passive -0.002 m
+     4.68 assessed: prone, squat 0.16 m, needs 42% of the leg budget
+     6.30 squat reached; rising
+     7.70 standing
+R6 r6_q_staydown_severed      outcome='stays down: left_leg cannot bear weight (invalid: effector 0% attached)' recovered_at=-1.00 max_jump=0.000 m min_bottom=0.000 m min_ratio_after=0.000 islands=2
+     lowest re-driven voxel at t=0.00; lowest voxel while lying passive -0.002 m
+     5.65 stays down: left_leg cannot bear weight (invalid: effector 0% attached)
+SARX-4R6 recovery: all 53 checks passed

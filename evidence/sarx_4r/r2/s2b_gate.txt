@@ -1,0 +1,46 @@
+S2-A invalid  unknown region joint               -> region 'pelvis' names joint 'pelvis_typo' which is not in rig 'character.glb'
+S2-A invalid  unsupported schema version         -> unsupported anatomy schema version 7 (this build reads version 1)
+S2-A invalid  non-orthogonal dof axes            -> articulation 'waist': dof axes must be mutually orthogonal
+S2-A invalid  chain with unknown articulation    -> chain 'left_leg' names unknown articulation 'left_kneee'
+S2-A invalid  missing rig file                   -> /home/user/SARX/assets/quaternius/missing_character.glb: cannot parse glTF (cgltf result 6); expected a .glb o
+S2-A invalid  unknown root joint                 -> root_joint 'hips' is not a joint of rig 'character.glb'
+S2-A import   quaternius_humanoid  joints=66 tris=14318 voxels=5484 mass=98.8kg digest=79e4a825cda62266 open_edges=120 off_skeleton=0
+S2-B limbs    quaternius_humanoid  limb voxels with >25% weight on another limb=0 (any foreign weight: 44), bonds between different limbs=0, distal-segment bonds leaving the limb=0
+S2-B cover    quaternius_humanoid  uncovered vertices by region: left_foot 46/400 right_foot 46/400
+S2-B cover    quaternius_humanoid  97.2% of mesh vertices are represented by a voxel within one voxel size
+S2-B skin     quaternius_humanoid  rest  worst region RMS=0.0000 p95=0.0000 (right_hand) max=0.0000 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/walk/left_hand: RMS skin error 0.006792 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/walk/left_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/walk/right_hand: RMS skin error 0.006792 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/walk/right_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B skin     quaternius_humanoid  walk  worst region RMS=0.0068 p95=0.0167 (right_hand) max=0.0474 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/idle/left_hand: RMS skin error 0.006791 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/idle/left_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/idle/right_hand: RMS skin error 0.006790 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/idle/right_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B skin     quaternius_humanoid  idle  worst region RMS=0.0068 p95=0.0167 (left_hand) max=0.0341 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/upper/left_hand: RMS skin error 0.006790 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/upper/left_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_hand: RMS skin error 0.006795 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_hand: p95 skin error 0.016671 m exceeds 0.5 h
+S2-B skin     quaternius_humanoid  upper worst region RMS=0.0068 p95=0.0167 (right_hand) max=0.0341 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-C damage   quaternius_humanoid  partial: parted=1 islands=0 | complete: parted=44 islands=1 released=98
+S2-C loose    quaternius_humanoid  island 2: 98 voxels, speed at release 0.50 m/s, fell 0.849 m in 40 frames
+S2-A import   sarx_brawler         joints=26 tris=25516 voxels=5628 mass=104.7kg digest=91c0bfcee7a9cc48 open_edges=0 off_skeleton=0
+S2-B limbs    sarx_brawler         limb voxels with >25% weight on another limb=0 (any foreign weight: 24), bonds between different limbs=0, distal-segment bonds leaving the limb=0
+S2-B cover    sarx_brawler         uncovered vertices by region:
+S2-B cover    sarx_brawler         98.4% of mesh vertices are represented by a voxel within one voxel size
+S2-B skin     sarx_brawler         rest  worst region RMS=0.0000 p95=0.0000 (arm_upper_R) max=0.0000 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B skin     sarx_brawler         walk  worst region RMS=0.0013 p95=0.0034 (hips) max=0.0111 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B skin     sarx_brawler         idle  worst region RMS=0.0012 p95=0.0022 (arm_upper_R) max=0.0094 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B skin     sarx_brawler         upper worst region RMS=0.0030 p95=0.0067 (arm_upper_R) max=0.0417 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-C damage   sarx_brawler         partial: parted=4 islands=0 | complete: parted=18 islands=1 released=166
+S2-C loose    sarx_brawler         island 2: 166 voxels, speed at release 0.58 m/s, fell 0.702 m in 40 frames
+S2-E sweep    quaternius_humanoid  h=0.050 voxels=   710 bonds=   1542 mass= 111.5kg bind=   38.8ms est_state=  0.3MB digest=c5357e46c99a7b06 off_skeleton=0
+S2-E sweep    quaternius_humanoid  h=0.030 voxels=  3158 bonds=   7862 mass=  99.7kg bind=   78.0ms est_state=  1.4MB digest=8caef85229a67194 off_skeleton=0
+S2-E sweep    quaternius_humanoid  h=0.020 voxels= 10656 bonds=  28299 mass=  96.2kg bind=  155.5ms est_state=  4.7MB digest=adcf2f6a655eb97b off_skeleton=0
+S2-E sweep    sarx_brawler         h=0.050 voxels=   677 bonds=   1492 mass= 107.3kg bind=   75.8ms est_state=  0.3MB digest=c977e97321c7bcd8 off_skeleton=0
+S2-E sweep    sarx_brawler         h=0.030 voxels=  3280 bonds=   8227 mass= 107.0kg bind=  148.8ms est_state=  1.4MB digest=c13566f8add48b21 off_skeleton=0
+S2-E sweep    sarx_brawler         h=0.020 voxels= 10883 bonds=  29068 mass= 102.4kg bind=  351.9ms est_state=  4.8MB digest=2c401b28b9711dce off_skeleton=0
+S2-B quality thresholds exceeded: 12 of 412 (enforced by the sarx_s2b_skin_error_gate test)
+SARX-2 rig binding tests: all 99 checks passed
