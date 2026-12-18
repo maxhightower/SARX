@@ -70,6 +70,9 @@ public:
         double wall_ms{};
     };
     [[nodiscard]] const std::vector<Prediction>& predictions() const { return predictions_; }
+    // Copy of the full simulation state that knows only the past timeline
+    // (used for predictive rollouts; deterministic continuation).
+    [[nodiscard]] std::unique_ptr<Scenario> rollout_copy() const;
 
     [[nodiscard]] static AnatomyDamage make_damage(const Json& spec, const BoundAnatomy& bound, const std::vector<JointTransform>& joints);
 
@@ -96,7 +99,6 @@ private:
     bool rollout_{false};  // this instance is a rollout copy: no future events, no nested prediction
 
     Scenario() = default;
-    [[nodiscard]] std::unique_ptr<Scenario> rollout_copy() const;
     void predict();
 };
 

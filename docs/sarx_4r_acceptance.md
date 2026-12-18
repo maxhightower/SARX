@@ -211,6 +211,101 @@ under every S2/S3 test; left as the open item. The ankles stay Unknown and grant
 
 Full CTest 33/36: only the three registered failures.
 
+## R4 — contact, balance and phase robustness (thresholds unchanged)
+
+**Verdict: PARTIAL.** The balance-margin failure is fixed at its source. Intact-walk foot slip is still 2 mm over the bound.
+The predeclared timing trials show that the reactive injured gait was fragile under both the old and the new transfer.
+
+### Root cause of the S4-G margin failure
+The 4 × 4 debugging trace (`SARX_BAL_DEBUG`) showed what happens at each margin minimum (t ≈ 2.38, 3.98, 4.78 s), at the start of single support:
+* the COM is **behind** the stance heel (for example COM z 0.412 with the sole from z 0.483), not to the side, which is why the earlier lateral-shift sweep changed nothing;
+* weight transfer ends with the root 0.3 × stride behind its rest offset over the new stance contact.
+
+The rigs differ in where the contact point sits on the foot:
+
+| rig | root ahead of contact (rest) | heel behind contact | root after the old back-off |
+|---|---|---|---|
+| Quaternius | 0.052 m | 0.062 m | 0.056 m behind contact, inside the heel |
+| brawler | 0.012 m | 0.013 m | 0.096 m behind contact, **0.083 m outside the heel** |
+
+**Fix:** the back-off is bounded by the stance sole's heel. That is `clamp(ahead + heel − heel_margin, 0, 0.3·stride)`, with `heel_margin` 0.02 m. Both distances come from the rig's rest geometry, and `heel_margin` was fixed before any run.
+
+### S4-G intact walk (`s4g_b_walk_turn_stop`), thresholds unchanged
+| metric | threshold | baseline | now |
+|---|---|---|---|
+| min balance margin | ≥ −0.05 m | −0.079 | **−0.028 (PASS)** |
+| planted-foot slip | ≤ 0.03 m | 0.039 | **0.032 (FAIL)** |
+
+The remaining slip occurs during double support in turns. The trailing loaded foot is pulled up and back by 2–3 cm (d.y > 0) while its share is still above 0.5, because the trailing leg is overextended.
+Two attempts were made and **reverted**; both are recorded here:
+1. Early touchdown when the stance leg saturates. Healthy gait saturates routinely, so this fired everywhere and S4-G went from 2 to 5 failing checks.
+2. Lowering the root during transfer to keep the trailing hip within 0.97 of leg reach. The deeper crouch collapsed the brawler at 0.3 m.
+
+### Side effect on the e350 held-out case, reported rather than hidden
+With the heel bound alone (reactive controller), `s4g_b_knee_e350` changed from walking to falling.
+Its earlier pass had a minimum margin of −0.079 m, so it relied on a COM outside the support region. The R5 predictive controller restores it (see R5).
+
+### Predeclared timing trials (`evidence/sarx_4r/r4/protocol.md`, written before running)
+The protocol covers the brawler, a knee_L crush at 250/350/500 J, and injury times from 2.50 to 4.00 s, giving 21 pairs, each run as adaptive plus ablation.
+Script: `tools/sweeps/r4_trials.py`.
+
+| controller | adaptive no-fall | adaptive ≥ ablation distance | pre-injury margin ≥ −0.05 |
+|---|---|---|---|
+| legacy back-off, reactive | 6/21 | 16/21 | 0/21 |
+| heel bound, reactive | 3/21 | 10/21 | 21/21 |
+| heel bound, predictive (R5) | **11/21** | 13/21 | 21/21 |
+
+**The 350 J at 3.0 s counter-example:**
+* Reactive, legacy and heel-bound alike: the adaptive controller falls and covers less than the ablation.
+* Predictive: it no longer falls, because every walking candidate falls in its rollout and the controller stops (no-fall PASS).
+* It still covers less distance (1.16 m vs 1.55 m), because the ablation's distance includes its fall. Distance FAIL is kept as recorded.
+
+R4-A (margin) PASS · R4-B (slip) FAIL · R4-C (counter-example) PARTIAL · R4-D (expanded trials) PARTIAL.
+Evidence is in `evidence/sarx_4r/r4/`:
+* `trials_legacy_backoff.log`
+* `trials_heel_bound_reactive.log`
+
+## R5 — predictive injury adaptation
+
+**Verdict: PARTIAL.** The original S4-B criterion now passes and stays active, unchanged; the secondary protocol improved but is not solved.
+
+### Design (frozen before held-out runs: `evidence/sarx_4r/r5/preregistration.md`, commit 31f02a6, code 59006f2)
+**Trigger and rollout:**
+* A damage replan while walking sets `prediction_pending`.
+* `Scenario::predict` makes full-state copies with `rollout_copy()`: body, runtime and controller, with the past timeline only, so no future events.
+* Each candidate is simulated for 3.0 s with the same physics.
+
+**Candidate family**, varied on the most impaired leg:
+* the reactive plan
+* each stride scale at the reactive knee reserve
+* each knee reserve at the reactive stride
+* the unadapted gait
+* stop
+
+**Score**, lexicographic:
+1. no fall
+2. planted-foot drift ≤ ½ shortest sole length
+3. distance minus drift growth
+
+The ablation (`adapt: false`) never predicts. Development used S4-B only, in three recorded iterations; the held-out sets were S4-G, the R4 protocol, and the S4 suite.
+
+### Results
+| check | result |
+|---|---|
+| S4-B (original, active) | **PASS 27/27**. e500: adaptive 2.87 m vs ablation 1.82 m (falls). e700: 2.55 m vs 1.66 m (falls). Drift 0.102 / 0.134 m (bound 0.25) |
+| S4-G e250 / e350 (held out) | PASS; e350 adaptive 2.31 m vs ablation 1.55 m (falls) |
+| S4 suite A..H (held out) | 181/182; the only failure is S4-G intact slip (R4-B) |
+| R4 protocol (held out) | no-fall 11/21 (reactive 3/21), adaptive ≥ ablation 13/21 |
+| new group `sarx_s4_P` | 11/11: rollout copies continue bit-identically (state digest and controller), the ablation never predicts, the committed plan does not fall within its predicted horizon |
+
+**Where it still fails:** in 10 of 21 trials **every** candidate falls, the stop option included. The injury lands while the injured leg is loaded, and the collapse follows within 0.15–0.35 s.
+The candidate family only changes future steps. Catching these cases needs an in-step action, such as an immediate swing-foot plant or a step-back, and is not done.
+
+**Cost:** 10 rollouts take 3.4–10 s of wall time per decision on this container. It is a research evaluator, not a real-time controller, and it is excluded from the R7 frame-time figures.
+
+**Accidental-pass check:** the S4-B ablations now fall because of the R4 heel bound, which is applied identically to both arms of the comparison. Under the reactive controller with the heel bound, S4-B already passed 25/25 before prediction was added.
+Prediction is what fixes the e350 regression and raises the protocol no-fall rate. The S4-B pass does not rest on prediction alone.
+
 ## Correction log
 
 Every place where a predeclared number, metric or fixture of this closeout was changed after
@@ -228,3 +323,7 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 8 | R2 | `joint_damping` 0.1 added | fixed before evaluation; motivated by a sustained 3.2 J calf swing | — |
 | 9 | R2 | thin-feature growth limited to regions >= 25 % unrepresented | unrestricted growth added flapping single voxels on the Quaternius feet and broke rest checks | unrestricted run: 15 exceedances and two rest failures, kept in `evidence/sarx_4r/r2/ctest_full_first.txt` |
 | 10 | R2 | second-pass limb exclusivity removed | it dropped authored inner-thigh blend weights (p95 13.7 mm, over the limit); the > 25 % foreign-limb gate holds without it (0) | — |
+| 11 | R4 | double-support back-off bounded by the stance heel (`heel_margin` 0.02 m) | brawler COM 8 cm behind the heel at single-support start; Quaternius unchanged in kind | reactive e350 regression recorded (R4 section) |
+| 12 | R4 | early touchdown, transfer crouch | tried and reverted (made S4-G worse) | logged in R4 section |
+| 13 | R5 | rollout horizon 1.6 → 3.0 s; drift term; support-loss rule | dev-set (S4-B) iterations before freezing | all three iterations in `evidence/sarx_4r/r5/preregistration.md` |
+| 14 | R5 | new test group `sarx_s4_P` | added; supersedes nothing | — |

@@ -1,6 +1,6 @@
 # R5 predictive adaptation: design frozen before held-out evaluation
 
-Frozen at 2026-12-18T17:37Z on the working tree on top of 77455d8.
+Frozen at 2026-12-18T17:37Z at commit 59006f2 (code); the file itself was committed first in 31f02a6.
 
 Development set used to design the scoring: **S4-B only** (Quaternius, 500 J and 700 J at 3.5 s).
 Three dev iterations were run and all are recorded here:

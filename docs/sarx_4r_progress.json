@@ -50,10 +50,23 @@
       "evidence": "evidence/sarx_4r/r3"
     },
     "R4": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PARTIAL",
+      "gates": {
+        "R4-A margin": "PASS: -0.079 -> -0.028 (threshold -0.05 unchanged)",
+        "R4-B slip": "FAIL: 0.039 -> 0.032 (threshold 0.03 unchanged)",
+        "R4-C 350 J at 3.0 s": "PARTIAL: predictive no longer falls (stops); distance 1.16 < ablation 1.55",
+        "R4-D predeclared trials": "PARTIAL: no-fall 11/21, adaptive>=ablation 13/21, pre-injury margin 21/21"
+      },
+      "evidence": "evidence/sarx_4r/r4"
     },
     "R5": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PARTIAL",
+      "S4-B": "PASS 27/27 (original criterion active)",
+      "held_out": "S4 suite 181/182 (only S4-G intact slip); protocol no-fall 11/21",
+      "open": "10/21 trials: every candidate falls (injury on a loaded leg); needs in-step actions",
+      "cost": "3.4-10 s wall per decision (research evaluator)",
+      "test": "sarx_s4_P 11/11",
+      "evidence": "evidence/sarx_4r/r5"
     },
     "R6": {
       "verdict": "NOT_STARTED"
@@ -64,5 +77,10 @@
     "R8": {
       "verdict": "NOT_STARTED"
     }
+  },
+  "registered_failing_tests_status": {
+    "sarx_s2b_skin_error_gate": "still failing (12 exceedances, Quaternius hands)",
+    "sarx_s4_B": "now PASSING (R4 heel bound + R5 prediction); original criterion unchanged",
+    "sarx_s4_G": "still failing (intact walk slip 0.032 > 0.03)"
   }
 }
