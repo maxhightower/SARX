@@ -22,10 +22,9 @@
       "evidence": "evidence/sarx_4r/r1, evidence/sarx_4r/videos/r1",
       "open": [
         "no intra-island self-contact",
-        "fully dynamic step 90-165 ms/frame",
-        "full-body falls not run under sanitizers"
+        "fully dynamic step 90-115 ms/actor-step (R7)"
       ],
-      "note": "re-verified after R2 solver follow-ups: 206/206"
+      "note": "re-verified after R2 solver follow-ups: 206/206; full-body falls clean under ASan/UBSan in R8"
     },
     "R2": {
       "verdict": "PARTIAL",
@@ -47,7 +46,8 @@
         "R3-D ankles": "FAIL: no contractile tissue across the Quaternius ankle at 2.5 cm"
       },
       "test": "sarx_resolution_tests 164/164",
-      "evidence": "evidence/sarx_4r/r3"
+      "evidence": "evidence/sarx_4r/r3",
+      "r8_finding": "Quaternius at 5 cm cannot stand (dropped on frame 1); capability panel still shows legs viable - open diagnostic inconsistency"
     },
     "R4": {
       "verdict": "PARTIAL",
@@ -124,12 +124,33 @@
       "evidence": "evidence/sarx_4r/r7"
     },
     "R8": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PARTIAL",
+      "clean_rebuild_full_ctest": "36/38 at 2e29d52; failing only sarx_s4_G, sarx_s2b_skin_error_gate (registered)",
+      "lib_only_build": "PASS",
+      "consumer_build": "PASS (examples/minimal_consumer builds and runs)",
+      "sanitizers": "ASan+UBSan 31/31, no reports (excludes S4 B/C/F/G/H/P and S2-B gate for time)",
+      "ci_windows": "2e29d52: 36/38, same two registered failures (job conclusion failure because of them)",
+      "ci_ubuntu": "not concluded when recorded (unoptimised build; workflow now sets Release, correction log 18)",
+      "videos": {
+        "status": "PENDING_USER_REVIEW",
+        "dir": "evidence/sarx_4r/videos",
+        "files": [
+          "sarx4r_v1_stable_articulated_fall.mp4",
+          "sarx4r_v2_layered_anatomy_two_rigs.mp4",
+          "sarx4r_v3_brawler_gait_counterexample.mp4",
+          "sarx4r_v4_adaptive_vs_ablation.mp4",
+          "sarx4r_v5_heldout_partial_injuries.mp4",
+          "sarx4r_v6_fall_and_getup.mp4",
+          "sarx4r_v7_performance.mp4"
+        ]
+      },
+      "evidence": "evidence/sarx_4r/r8"
     }
   },
   "registered_failing_tests_status": {
     "sarx_s2b_skin_error_gate": "still failing (12 exceedances, Quaternius hands)",
-    "sarx_s4_B": "now PASSING (R4 heel bound + R5 prediction); original criterion unchanged",
+    "sarx_s4_B": "now PASSING (R4 heel bound + R5 prediction); original criterion unchanged; remains registered",
     "sarx_s4_G": "still failing (intact walk slip 0.032 > 0.03)"
-  }
+  },
+  "final_code_sha": "2e29d52"
 }

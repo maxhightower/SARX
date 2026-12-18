@@ -1,0 +1,68 @@
+Test project /tmp/r8/b-asan
+      Start  1: sarx_tests
+      Start  2: sarx_runtime_tests
+ 1/31 Test  #1: sarx_tests .....................................   Passed    0.05 sec
+      Start  3: sarx_anatomical_skin_tests
+ 2/31 Test  #3: sarx_anatomical_skin_tests .....................   Passed    1.17 sec
+      Start  4: sarx_anatomy_tests
+ 3/31 Test  #2: sarx_runtime_tests .............................   Passed    5.22 sec
+      Start  5: sarx_unified_runtime_tests
+ 4/31 Test  #4: sarx_anatomy_tests .............................   Passed    4.11 sec
+      Start  6: sarx_rig_binding_tests
+ 5/31 Test  #5: sarx_unified_runtime_tests .....................   Passed    1.67 sec
+      Start  7: sarx_capability_tests
+ 6/31 Test  #6: sarx_rig_binding_tests .........................   Passed   23.79 sec
+      Start  8: sarx_articulation_tests
+ 7/31 Test  #7: sarx_capability_tests ..........................   Passed  349.03 sec
+      Start  9: sarx_resolution_tests
+ 8/31 Test  #9: sarx_resolution_tests ..........................   Passed  777.41 sec
+      Start 10: sarx_recovery_tests
+ 9/31 Test  #8: sarx_articulation_tests ........................   Passed  1364.86 sec
+      Start 11: sarx_s4_A
+10/31 Test #11: sarx_s4_A ......................................   Passed    3.77 sec
+      Start 12: sarx_s4_D
+11/31 Test #12: sarx_s4_D ......................................   Passed   10.64 sec
+      Start 13: sarx_s4_E
+12/31 Test #13: sarx_s4_E ......................................   Passed   16.65 sec
+      Start 14: sarx_anatomy_demo_smoke
+13/31 Test #14: sarx_anatomy_demo_smoke ........................   Passed    3.64 sec
+      Start 15: sarx_demo_smoke
+14/31 Test #15: sarx_demo_smoke ................................   Passed    0.05 sec
+      Start 16: sarx_humanoid_demo_smoke
+15/31 Test #16: sarx_humanoid_demo_smoke .......................   Passed    0.09 sec
+      Start 17: sarx_real_character_walk_smoke
+16/31 Test #17: sarx_real_character_walk_smoke .................   Passed    0.12 sec
+      Start 18: sarx_real_character_severance_smoke
+17/31 Test #18: sarx_real_character_severance_smoke ............   Passed    0.38 sec
+      Start 19: sarx_real_character_left_arm_severance_smoke
+18/31 Test #19: sarx_real_character_left_arm_severance_smoke ...   Passed    0.37 sec
+      Start 20: sarx_real_character_head_severance_smoke
+19/31 Test #20: sarx_real_character_head_severance_smoke .......   Passed    0.51 sec
+      Start 21: sarx_m2e1_whole-arm_substitution
+20/31 Test #21: sarx_m2e1_whole-arm_substitution ...............   Passed   48.79 sec
+      Start 22: sarx_m2e1_hand_substitution
+21/31 Test #22: sarx_m2e1_hand_substitution ....................   Passed   46.61 sec
+      Start 23: sarx_real_character_voxel_smoke
+22/31 Test #23: sarx_real_character_voxel_smoke ................   Passed   57.11 sec
+      Start 24: sarx_real_character_voxel_thigh_smoke
+23/31 Test #24: sarx_real_character_voxel_thigh_smoke ..........   Passed   70.18 sec
+      Start 25: sarx_real_character_all_clips
+24/31 Test #25: sarx_real_character_all_clips ..................   Passed    1.16 sec
+      Start 26: sarx_real_branch_upperarm_l
+25/31 Test #26: sarx_real_branch_upperarm_l ....................   Passed    0.10 sec
+      Start 27: sarx_real_branch_upperarm_r
+26/31 Test #27: sarx_real_branch_upperarm_r ....................   Passed    0.09 sec
+      Start 28: sarx_real_branch_Head
+27/31 Test #28: sarx_real_branch_Head ..........................   Passed    0.09 sec
+      Start 29: sarx_real_branch_lowerarm_r
+28/31 Test #29: sarx_real_branch_lowerarm_r ....................   Passed    0.10 sec
+      Start 30: sarx_real_branch_thigh_l
+29/31 Test #30: sarx_real_branch_thigh_l .......................   Passed    0.10 sec
+      Start 31: sarx_real_branch_calf_r
+30/31 Test #31: sarx_real_branch_calf_r ........................   Passed    0.09 sec
+31/31 Test #10: sarx_recovery_tests ............................   Passed  1271.19 sec
+
+100% tests passed, 0 tests failed out of 31
+
+Total Test time (real) = 2404.53 sec
+done

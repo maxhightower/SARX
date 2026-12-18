@@ -1,0 +1,19 @@
+{
+  "name": "r6_q_getup_lost_forearm",
+  "frames": 720,
+  "voxels": 5484,
+  "final_mode": "stand",
+  "final_reason": "recovered from the fall",
+  "action_result": "",
+  "distance": 0.0353557436,
+  "foot_slip_max": 0,
+  "replans": 1,
+  "state_digest": "4a6787df69b61237",
+  "timing": {
+    "control_ms_median": 0.0505269989,
+    "control_ms_p95": 0.913168,
+    "physics_ms_median": 6.948847,
+    "physics_ms_p95": 140.782542
+  }
+}
+

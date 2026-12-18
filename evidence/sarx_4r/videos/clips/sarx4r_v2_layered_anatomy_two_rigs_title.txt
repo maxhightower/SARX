@@ -1,0 +1,10 @@
+SARX-4R video 2: layered anatomy, both rigs (R2/R3)
+
+Same events (walk, partial thigh cut, forearm sever, stop) on:
+  Quaternius 2.5 cm (original), Quaternius 5 cm,
+  brawler 2.5 cm (original), brawler 5 cm.
+Left: external. Right: cutaway of the same state.
+Observed: Quaternius at 5 cm cannot stand (only 6/42 actuators modelled, R3)
+  and is dropped on the first frame; brawler at 5 cm walks.
+PENDING_USER_REVIEW
+source 2e29d52

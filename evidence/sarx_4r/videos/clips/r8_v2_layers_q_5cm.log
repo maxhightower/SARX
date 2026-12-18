@@ -1,0 +1,19 @@
+{
+  "name": "r8_v2_layers_q_5cm",
+  "frames": 420,
+  "voxels": 710,
+  "final_mode": "down",
+  "final_reason": "left_leg cannot hold single support:  needs 0% of its budget; no supporting limb remains",
+  "action_result": "",
+  "distance": 0,
+  "foot_slip_max": 0,
+  "replans": 0,
+  "state_digest": "892aa1adb55b8ec8",
+  "timing": {
+    "control_ms_median": 0.00590099953,
+    "control_ms_p95": 0.0137790013,
+    "physics_ms_median": 23.396609,
+    "physics_ms_p95": 39.988614
+  }
+}
+

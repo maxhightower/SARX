@@ -1,0 +1,19 @@
+{
+  "name": "r4_e350_t3.00_adaptive",
+  "frames": 420,
+  "voxels": 5628,
+  "final_mode": "stand",
+  "final_reason": "stopped",
+  "action_result": "",
+  "distance": 1.15887036,
+  "foot_slip_max": 0.0149069967,
+  "replans": 1,
+  "state_digest": "9895a1f9efaeff0a",
+  "timing": {
+    "control_ms_median": 0.0411840007,
+    "control_ms_p95": 0.0771440007,
+    "physics_ms_median": 3.469004,
+    "physics_ms_p95": 10.855693
+  }
+}
+

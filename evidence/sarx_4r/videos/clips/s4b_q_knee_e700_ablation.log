@@ -1,0 +1,19 @@
+{
+  "name": "s4b_q_knee_e700_ablation",
+  "frames": 420,
+  "voxels": 5484,
+  "final_mode": "down",
+  "final_reason": "support collapse (root at 77% of standing height); saturated: left_hip_twist left_knee_flexion ",
+  "action_result": "",
+  "distance": 1.655979,
+  "foot_slip_max": 0.00333699804,
+  "replans": 1,
+  "state_digest": "6b7858af3b7369c3",
+  "timing": {
+    "control_ms_median": 0.0391559992,
+    "control_ms_p95": 0.0743689984,
+    "physics_ms_median": 4.412129,
+    "physics_ms_p95": 139.817561
+  }
+}
+

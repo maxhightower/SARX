@@ -63,7 +63,7 @@ def card(lines, w, h, seconds, name, fontsize=None):
     txt = os.path.join(clips, name + ".txt")
     open(txt, "w").write("\n".join(lines))
     subprocess.run(["ffmpeg", "-loglevel", "error", "-y", "-f", "lavfi", "-i", f"color=c=0x141820:s={w}x{h}:r=60:d={seconds}",
-                    "-vf", f"drawtext=fontfile={FONT}:textfile={txt}:fontcolor=white:fontsize={fontsize or max(14, h // 30)}:x=40:y=40:line_spacing=8",
+                    "-vf", f"drawtext=fontfile={FONT}:textfile={txt}:fontcolor=white:fontsize={fontsize or max(14, h // 30)}:x=40:y=40:line_spacing=6",
                     "-c:v", "libx264", "-pix_fmt", "yuv420p", path], check=True)
     return path
 
@@ -115,7 +115,11 @@ def video(n):
 @video(1)
 def v1():
     a = run(scen("s4c_q_sever_stance"), skeleton=True)
-    b = run(scen("video6_second_character"), skeleton=True)
+    d = load("video6_second_character")
+    d["controller"] = {"predictive": False, "heel_margin": -1.0, "recover": False}
+    b = run(spec(d, "r8_v1_video6_pre4r_controller",
+                 "video6_second_character with the pre-4R controller pinned, exactly as sarx_articulation_tests runs it "
+                 "(correction log 15); the current controller does not fall here"), skeleton=True)
     titled(["SARX-4R video 1: stable articulated fall (R1)", "",
             "A: Quaternius, stance knee severed mid-walk (s4c_q_sever_stance)",
             "B: brawler, pre-4R controller pinned (video6_second_character)", "",
@@ -146,6 +150,8 @@ def v2():
             "  Quaternius 2.5 cm (original), Quaternius 5 cm,",
             "  brawler 2.5 cm (original), brawler 5 cm.",
             "Left: external. Right: cutaway of the same state.",
+            "Observed: Quaternius at 5 cm cannot stand (only 6/42 actuators modelled, R3)",
+            "  and is dropped on the first frame; brawler at 5 cm walks.",
             "PENDING_USER_REVIEW", f"source {sha}"], parts, "sarx4r_v2_layered_anatomy_two_rigs")
 
 
@@ -165,7 +171,7 @@ def v3():
     titled(["SARX-4R video 3: brawler gait and the 350 J / 3.0 s counter-example (R4/R5)", "",
             "1. intact brawler walk, turn, stop (S4-G): margin -0.028 PASS, slip 0.032 FAIL (limit 0.03)",
             "2. left knee crushed 350 J at t=3.0 s.  Left: adaptive (predictive).  Right: ablation.",
-            "   Adaptive stops without falling (1.16 m); ablation walks further (1.55 m). R4-C PARTIAL.",
+            "   Adaptive stops without falling (1.16 m); ablation covers 1.55 m, then falls. R4-C PARTIAL.",
             "PENDING_USER_REVIEW", f"source {sha}"], [walk, both], "sarx4r_v3_brawler_gait_counterexample")
 
 
@@ -224,7 +230,7 @@ def v7():
         lines.append(f"{r[0]:9}{r[1]:>7}{float(r[3]):9.3f}{float(r[4]):9.3f}{float(r[5]):9.3f}{float(r[6]):9.3f}   {target[r[0]]}")
     lines += ["", "Only 'sleeping' meets its stretch target. R7 verdict: PARTIAL.", "PENDING_USER_REVIEW", f"source {sha}"]
     w, h = size(clip)
-    bench = card(lines, w, h, 12, "r7_bench_card", fontsize=15)
+    bench = card(lines, w, h, 12, "r7_bench_card", fontsize=13)
     concat([card(["SARX-4R video 7: performance demo (R7)", "", "PENDING_USER_REVIEW", f"source {sha}"], w, h, 2, "v7_title"), clip, bench],
            "sarx4r_v7_performance")
 

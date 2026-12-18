@@ -1,0 +1,19 @@
+{
+  "name": "s4b_q_knee_e500",
+  "frames": 420,
+  "voxels": 5484,
+  "final_mode": "walk",
+  "final_reason": "walking",
+  "action_result": "",
+  "distance": 2.87395524,
+  "foot_slip_max": 0.101652467,
+  "replans": 1,
+  "state_digest": "0e52feb159f85d6b",
+  "timing": {
+    "control_ms_median": 0.0454970002,
+    "control_ms_p95": 0.0869429987,
+    "physics_ms_median": 4.314116,
+    "physics_ms_p95": 14.76676
+  }
+}
+

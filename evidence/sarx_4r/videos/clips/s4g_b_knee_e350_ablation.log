@@ -1,0 +1,19 @@
+{
+  "name": "s4g_b_knee_e350_ablation",
+  "frames": 420,
+  "voxels": 5628,
+  "final_mode": "down",
+  "final_reason": "support collapse (root at 75% of standing height); saturated: hip_L_spread hip_L_yaw knee_L_bend ankle_L_point ",
+  "action_result": "",
+  "distance": 1.55486528,
+  "foot_slip_max": 0.0149069967,
+  "replans": 1,
+  "state_digest": "aafc1445547ce860",
+  "timing": {
+    "control_ms_median": 0.0320450012,
+    "control_ms_p95": 0.0727630015,
+    "physics_ms_median": 2.609796,
+    "physics_ms_p95": 96.979892
+  }
+}
+

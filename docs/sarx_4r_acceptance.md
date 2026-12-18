@@ -4,17 +4,29 @@ Continuation of `docs/sarx_1_4_acceptance.md` (unchanged). Vocabulary: PASS / PA
 Visual results are `PENDING_USER_REVIEW` until the user has looked at them.
 Base: PR #10 head `883c1c4d0b6039db8ac2d496948b3186c4d00a40`. Branch: `research/sarx-4r-closeout`.
 
-The three registered failing tests stay registered, unchanged and visible:
+The three tests registered as failing at the start stay registered, unchanged and visible:
 `sarx_s2b_skin_error_gate`, `sarx_s4_B`, `sarx_s4_G`. No threshold, input or assertion of an
-accepted S1–S4 test was changed in this closeout.
+accepted S1–S4 test was changed in this closeout. Two still fail; `sarx_s4_B` now passes (Status).
 
 ## Status
 
+Final code commit: `2e29d52`. The documentation and evidence commits after it change no source file, except that the CI workflow gains a build type (correction log 18).
+
 | Phase | Verdict | One line |
 |---|---|---|
-| R1 skeletal articulation | see R1 below | joints enabled in the canonical runtime; both rigs fall articulated with energy ratio 1.0000 |
+| R1 skeletal articulation | **PASS** | joints on in the canonical runtime; both rigs fall articulated (energy ratio 1.0000, no solver tears); now also clean under ASan/UBSan |
+| R2 binding accuracy | **PARTIAL** | S2-B exceedances 22 → 12, all on Quaternius fingers below voxel size; brawler passes every S2-B threshold; `sarx_s2b_skin_error_gate` still fails |
+| R3 resolution independence | **PARTIAL** | both rigs bind and fall stably at 2 / 2.5 / 3 / 5 cm and Unknown grants zero torque; Quaternius ankles not actuated at 2.5 cm (FAIL); Quaternius at 5 cm cannot stand |
+| R4 contact / balance | **PARTIAL** | brawler margin −0.079 → −0.028 (PASS); slip 0.039 → 0.032 (FAIL vs 0.03); 350 J @ 3.0 s no longer falls but covers less distance |
+| R5 predictive adaptation | **PARTIAL** | original S4-B passes 27/27 under its unchanged criterion; held-out no-fall 11/21; in 10/21 every candidate falls |
+| R6 fall recovery | **PASS** | prone/supine × 2 rigs, injured and forearm-lost cases get up without a pose snap; a severed leg stays down with its reason |
+| R7 CPU cost | **PARTIAL** | sleeping 0.015 ms (target < 0.1, PASS); intact 0.62–0.70, wounded 4.7–5.0, dynamic 90–114 ms p50 (targets 0.2 / 2 / 8, FAIL) |
+| R8 certification | **PARTIAL** | clean rebuild 36/38, only the two remaining registered failures; lib-only and consumer builds pass; sanitizers 31/31; Windows CI matches; Ubuntu CI not concluded when this was written; videos `PENDING_USER_REVIEW` |
 
-(Table completed at the end of this document as phases close.)
+Registered failing tests at the end of the closeout:
+* `sarx_s2b_skin_error_gate`: still failing (R2).
+* `sarx_s4_G`: still failing (intact walk slip 0.032 > 0.03, R4).
+* `sarx_s4_B`: **now passes** under its original, unchanged criterion (R4 heel bound + R5 prediction). It stays registered.
 
 ## R1 — stable skeletal articulation
 
@@ -416,6 +428,27 @@ p50 change: intact −31 to −49 %, wounded −6 to −15 %, sleeping −95 %. 
 ### Bug fixed on the way (predates the closeout)
 Damage applied to a released (passive) body was aimed using the skeletal pose from the moment of release, so on a body that had since fallen it could miss. `Scenario` now aims it at each joint's measured bone frame. This changed the `video6` articulation fixture: the scripted sever now lands on the fallen brawler and splits it (2 islands, 134 bonds parted by the damage command). The fixture's solver checks (no solver tears, no ejected islands) now subtract what the damage commands themselves did, and print both numbers. See correction log 17.
 
+## R8 — certification
+
+**Verdict: PARTIAL.** Every local gate passed, apart from the two registered failures that remain. Linux CI had not concluded when this was written, and the videos await user review.
+
+| gate | result | evidence |
+|---|---|---|
+| Clean rebuild at the final code commit (`git archive 2e29d52`, fresh Release build dir) | builds, no errors | `evidence/sarx_4r/r8/clean_build.txt` |
+| Full CTest | **36/38**; failing: `sarx_s4_G`, `sarx_s2b_skin_error_gate` (registered). `sarx_s4_B` passes | `evidence/sarx_4r/r8/full_ctest.txt` |
+| Library only (`SARX_BUILD_TESTS=OFF SARX_BUILD_TOOLS=OFF`) | builds | `evidence/sarx_4r/r8/lib_and_consumer.txt` |
+| Out-of-tree consumer (`examples/minimal_consumer`) | builds and runs (legacy XPBD 11 regions; anatomy 5484 voxels, walks 0.56 m) | same file |
+| ASan + UBSan (`-fsanitize=address,undefined -fno-sanitize-recover=undefined`, leaks on) | **31/31**, no reports. Covers every test except the long S4 scenario groups B/C/F/G/H/P and the S2-B gate; includes articulation (full-body falls), resolution and recovery | `evidence/sarx_4r/r8/sanitizers_ctest.txt` |
+| CI Windows (`windows-latest`, Release) at `2e29d52` | 36/38, the same two registered failures; job concludes "failure" because of them | Actions run 50371990732 |
+| CI Ubuntu (`ubuntu-latest`) at `2e29d52` | **not concluded** when this was written. The workflow configured Ubuntu without a build type (unoptimised): at `77455d8` it took 81 min and showed only the registered failures; with the R5 evaluator and R6 scenarios the runs since `c5b4eb2` were still running after 2.5 h. The workflow now builds Release (correction log 18); the result of that run is not claimed here | Actions runs 50354010982, 50362713098, 50371990732 |
+| Seven videos | rendered, **PENDING_USER_REVIEW** | `evidence/sarx_4r/videos/README.md` |
+
+CI is never green on this branch: the registered failures make every job conclude "failure". That is expected and is not hidden.
+
+### Findings made while certifying
+* **Quaternius at 5 cm cannot stand.** In the layered-anatomy video, the controller drops the body on the first frame ("left_leg cannot hold single support"). This matches R3's recorded loss: only 6 of 42 actuators are modelled at 5 cm. But the capability panel still lists the legs as viable, and the reason text does not name the missing actuators. That diagnostic inconsistency is **open**. The brawler at 5 cm walks.
+* The sanitizer run covers the full-body falls that R1 listed as not yet run under sanitizers. That item is closed.
+
 ## Correction log
 
 Every place where a predeclared number, metric or fixture of this closeout was changed after
@@ -440,3 +473,4 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 15 | R6 | `video6` articulated-fall fixture runs with the pre-4R controller (`predictive:false, heel_margin:-1, recover:false`) | R4/R5 controller no longer falls there; the solver gate needs the fall; the new non-falling behaviour is its own check | the fixture's scenario file is unchanged |
 | 16 | R6 | ground fit at re-acquisition | the first evaluation failed R6-C (2.3–3.1 cm under ground during the re-acquisition blend); fixed in code (blend rebased on the ground-fitted pose); gate unchanged | first-run numbers in this entry |
 | 17 | R7 | `video6` solver checks subtract islands and parted bonds caused by damage commands issued after release | the passive-damage aiming fix (R7) makes the scripted sever land on the fallen body; it was missing before; solver-caused tears and ejections are still required to be 0 | damage effects printed by the test (2 islands, 134 bonds); solver tears 0 |
+| 18 | R8 | CI configure step passes `-DCMAKE_BUILD_TYPE=Release` | Ubuntu (single-config generator) built unoptimised while Windows built Release; with the R5/R6 workload the Ubuntu job ran for hours | no test, threshold or input changed; runs before this commit are listed in R8 |

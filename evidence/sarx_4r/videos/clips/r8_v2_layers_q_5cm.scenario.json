@@ -1,0 +1,51 @@
+{
+  "name": "r8_v2_layers_q_5cm",
+  "purpose": "video1_layers_animation_damage on Quaternius at 5 cm voxels; articulation names mapped to the rig; events unchanged",
+  "schema": "/home/user/SARX/assets/anatomy/quaternius_humanoid.json",
+  "duration": 7,
+  "fps": 60,
+  "seed": 0,
+  "events": [
+    {
+      "t": 0.3,
+      "label": "walk",
+      "intent": {
+        "kind": "walk",
+        "speed": 1,
+        "turn_rate": 0
+      }
+    },
+    {
+      "t": 2,
+      "label": "partial cut, left thigh",
+      "damage": {
+        "type": "cut",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "edge": [1, 0, 0],
+        "travel": [0, 0, -1],
+        "length": 0.4,
+        "start": 0.2,
+        "depth": -0.035
+      }
+    },
+    {
+      "t": 3.4,
+      "label": "complete cut, right forearm",
+      "damage": {
+        "type": "sever",
+        "articulation": "right_elbow",
+        "along": 0.4,
+        "radius": 0.08
+      }
+    },
+    {
+      "t": 5,
+      "label": "stop",
+      "intent": {
+        "kind": "stand"
+      }
+    }
+  ],
+  "voxel_size": 0.05
+}

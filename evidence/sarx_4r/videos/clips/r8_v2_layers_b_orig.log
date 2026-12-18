@@ -1,0 +1,19 @@
+{
+  "name": "r8_v2_layers_b_orig",
+  "frames": 420,
+  "voxels": 5628,
+  "final_mode": "stand",
+  "final_reason": "stopped",
+  "action_result": "",
+  "distance": 1.66682717,
+  "foot_slip_max": 0.0288991233,
+  "replans": 2,
+  "state_digest": "1066fd74e99819fb",
+  "timing": {
+    "control_ms_median": 0.0446400009,
+    "control_ms_p95": 0.0895339996,
+    "physics_ms_median": 3.278098,
+    "physics_ms_p95": 15.436862
+  }
+}
+

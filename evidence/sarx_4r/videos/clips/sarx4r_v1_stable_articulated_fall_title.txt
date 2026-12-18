@@ -1,0 +1,8 @@
+SARX-4R video 1: stable articulated fall (R1)
+
+A: Quaternius, stance knee severed mid-walk (s4c_q_sever_stance)
+B: brawler, pre-4R controller pinned (video6_second_character)
+
+White/red lines: physical skeleton (red gap = separated joint).
+PENDING_USER_REVIEW
+source 2e29d52

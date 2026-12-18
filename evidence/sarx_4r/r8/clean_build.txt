@@ -1,0 +1,124 @@
+-- The CXX compiler identification is GNU 13.3.0
+-- Detecting CXX compiler ABI info
+-- Detecting CXX compiler ABI info - done
+-- Check for working CXX compiler: /usr/bin/c++ - skipped
+-- Detecting CXX compile features
+-- Detecting CXX compile features - done
+-- Configuring done (0.2s)
+-- Generating done (0.0s)
+-- Build files have been written to: /tmp/r8/b-rel
+[  1%] Building CXX object CMakeFiles/sarx.dir/src/body.cpp.o
+[  2%] Building CXX object CMakeFiles/sarx.dir/src/damage.cpp.o
+[  3%] Building CXX object CMakeFiles/sarx.dir/src/broad_phase.cpp.o
+[  4%] Building CXX object CMakeFiles/sarx.dir/src/volume.cpp.o
+[  5%] Building CXX object CMakeFiles/sarx.dir/src/adaptive.cpp.o
+[  6%] Building CXX object CMakeFiles/sarx.dir/src/soa.cpp.o
+[  8%] Building CXX object CMakeFiles/sarx.dir/src/debug_render.cpp.o
+[  9%] Building CXX object CMakeFiles/sarx.dir/src/humanoid.cpp.o
+[ 10%] Building CXX object CMakeFiles/sarx.dir/src/gltf_character.cpp.o
+[ 11%] Building CXX object CMakeFiles/sarx.dir/src/character_render.cpp.o
+[ 12%] Building CXX object CMakeFiles/sarx.dir/src/voxel_character.cpp.o
+[ 13%] Building CXX object CMakeFiles/sarx.dir/src/motion_viability.cpp.o
+[ 14%] Building CXX object CMakeFiles/sarx.dir/src/motion_recovery.cpp.o
+[ 16%] Building CXX object CMakeFiles/sarx.dir/src/action_capability.cpp.o
+[ 17%] Building CXX object CMakeFiles/sarx.dir/src/action_substitution.cpp.o
+[ 18%] Building CXX object CMakeFiles/sarx.dir/src/animation_authority.cpp.o
+[ 19%] Building CXX object CMakeFiles/sarx.dir/src/authored_root_motion.cpp.o
+[ 20%] Building CXX object CMakeFiles/sarx.dir/src/detached_articulation.cpp.o
+[ 21%] Building CXX object CMakeFiles/sarx.dir/src/character_runtime.cpp.o
+[ 22%] Building CXX object CMakeFiles/sarx.dir/src/anatomical_humanoid.cpp.o
+[ 24%] Building CXX object CMakeFiles/sarx.dir/src/voxel_skin.cpp.o
+[ 25%] Building CXX object CMakeFiles/sarx.dir/src/anatomy.cpp.o
+[ 26%] Building CXX object CMakeFiles/sarx.dir/src/anatomy_articulation.cpp.o
+[ 27%] Building CXX object CMakeFiles/sarx.dir/src/anatomy_render.cpp.o
+[ 28%] Building CXX object CMakeFiles/sarx.dir/src/json.cpp.o
+[ 29%] Building CXX object CMakeFiles/sarx.dir/src/rig_asset.cpp.o
+[ 31%] Building CXX object CMakeFiles/sarx.dir/src/rig_binding.cpp.o
+[ 32%] Building CXX object CMakeFiles/sarx.dir/src/anatomical_runtime.cpp.o
+[ 33%] Building CXX object CMakeFiles/sarx.dir/src/runtime_backend.cpp.o
+[ 34%] Building CXX object CMakeFiles/sarx.dir/src/capability.cpp.o
+[ 35%] Building CXX object CMakeFiles/sarx.dir/src/motor.cpp.o
+[ 36%] Building CXX object CMakeFiles/sarx.dir/src/adaptive_controller.cpp.o
+[ 37%] Building CXX object CMakeFiles/sarx.dir/src/recovery.cpp.o
+[ 39%] Building CXX object CMakeFiles/sarx.dir/src/scenario.cpp.o
+[ 40%] Linking CXX static library libsarx.a
+[ 40%] Built target sarx
+[ 41%] Building CXX object CMakeFiles/sarx_humanoid_demo.dir/tools/sarx_humanoid_demo.cpp.o
+[ 42%] Building CXX object CMakeFiles/sarx_severance_demo.dir/tools/sarx_severance_demo.cpp.o
+[ 43%] Linking CXX executable sarx_humanoid_demo
+[ 43%] Built target sarx_humanoid_demo
+[ 44%] Building CXX object CMakeFiles/sarx_character_demo.dir/tools/sarx_character_demo.cpp.o
+[ 45%] Linking CXX executable sarx_severance_demo
+[ 45%] Built target sarx_severance_demo
+[ 47%] Building CXX object CMakeFiles/sarx_character_severance_demo.dir/tools/sarx_character_severance_demo.cpp.o
+[ 48%] Linking CXX executable sarx_character_demo
+[ 48%] Built target sarx_character_demo
+[ 49%] Building CXX object CMakeFiles/sarx_character_head_severance_demo.dir/tools/sarx_character_head_severance_demo.cpp.o
+[ 50%] Linking CXX executable sarx_character_severance_demo
+[ 50%] Built target sarx_character_severance_demo
+[ 51%] Building CXX object CMakeFiles/sarx_character_voxel_demo.dir/tools/sarx_character_voxel_demo.cpp.o
+[ 52%] Linking CXX executable sarx_character_head_severance_demo
+[ 52%] Built target sarx_character_head_severance_demo
+[ 54%] Building CXX object CMakeFiles/sarx_character_voxel_thigh_demo.dir/tools/sarx_character_voxel_thigh_demo.cpp.o
+[ 55%] Linking CXX executable sarx_character_voxel_demo
+[ 55%] Built target sarx_character_voxel_demo
+[ 56%] Building CXX object CMakeFiles/sarx_character_voxel_foot_injury_demo.dir/tools/sarx_character_voxel_foot_injury_demo.cpp.o
+[ 57%] Linking CXX executable sarx_character_voxel_thigh_demo
+[ 57%] Built target sarx_character_voxel_thigh_demo
+[ 58%] Building CXX object CMakeFiles/sarx_anatomy_demo.dir/tools/sarx_anatomy_demo.cpp.o
+[ 59%] Linking CXX executable sarx_character_voxel_foot_injury_demo
+[ 59%] Built target sarx_character_voxel_foot_injury_demo
+[ 60%] Building CXX object CMakeFiles/sarx_anatomy_bench.dir/tools/sarx_anatomy_bench.cpp.o
+[ 62%] Linking CXX executable sarx_anatomy_bench
+[ 62%] Built target sarx_anatomy_bench
+[ 63%] Building CXX object CMakeFiles/sarx_runtime_bench.dir/tools/sarx_runtime_bench.cpp.o
+[ 64%] Linking CXX executable sarx_anatomy_demo
+[ 64%] Built target sarx_anatomy_demo
+[ 65%] Building CXX object CMakeFiles/sarx_joint_diag.dir/tools/sarx_joint_diag.cpp.o
+[ 66%] Linking CXX executable sarx_joint_diag
+[ 66%] Built target sarx_joint_diag
+[ 67%] Building CXX object CMakeFiles/sarx_unified.dir/tools/sarx_unified.cpp.o
+[ 68%] Linking CXX executable sarx_runtime_bench
+[ 68%] Built target sarx_runtime_bench
+[ 70%] Building CXX object CMakeFiles/sarx_character_action_audit.dir/tools/sarx_character_action_audit.cpp.o
+[ 71%] Linking CXX executable sarx_character_action_audit
+[ 71%] Built target sarx_character_action_audit
+[ 72%] Building CXX object CMakeFiles/sarx_character_voxel_arm_loss_attack_demo.dir/tools/sarx_character_voxel_arm_loss_attack_demo.cpp.o
+[ 73%] Linking CXX executable sarx_unified
+[ 73%] Built target sarx_unified
+[ 74%] Building CXX object CMakeFiles/sarx_tests.dir/tests/test_main.cpp.o
+[ 75%] Linking CXX executable sarx_character_voxel_arm_loss_attack_demo
+[ 75%] Built target sarx_character_voxel_arm_loss_attack_demo
+[ 77%] Building CXX object CMakeFiles/sarx_runtime_tests.dir/tests/test_character_runtime.cpp.o
+[ 78%] Linking CXX executable sarx_runtime_tests
+[ 78%] Built target sarx_runtime_tests
+[ 79%] Building CXX object CMakeFiles/sarx_anatomical_skin_tests.dir/tests/test_anatomical_skin.cpp.o
+[ 80%] Linking CXX executable sarx_tests
+[ 80%] Built target sarx_tests
+[ 81%] Building CXX object CMakeFiles/sarx_anatomy_tests.dir/tests/test_anatomy.cpp.o
+[ 82%] Linking CXX executable sarx_anatomical_skin_tests
+[ 82%] Built target sarx_anatomical_skin_tests
+[ 83%] Building CXX object CMakeFiles/sarx_unified_runtime_tests.dir/tests/test_unified_runtime.cpp.o
+[ 85%] Linking CXX executable sarx_anatomy_tests
+[ 85%] Built target sarx_anatomy_tests
+[ 86%] Building CXX object CMakeFiles/sarx_rig_binding_tests.dir/tests/test_rig_binding.cpp.o
+[ 87%] Linking CXX executable sarx_unified_runtime_tests
+[ 87%] Built target sarx_unified_runtime_tests
+[ 88%] Building CXX object CMakeFiles/sarx_capability_tests.dir/tests/test_capability.cpp.o
+[ 89%] Linking CXX executable sarx_capability_tests
+[ 90%] Linking CXX executable sarx_rig_binding_tests
+[ 90%] Built target sarx_capability_tests
+[ 90%] Built target sarx_rig_binding_tests
+[ 91%] Building CXX object CMakeFiles/sarx_articulation_tests.dir/tests/test_articulation.cpp.o
+[ 93%] Building CXX object CMakeFiles/sarx_resolution_tests.dir/tests/test_resolution.cpp.o
+[ 94%] Linking CXX executable sarx_resolution_tests
+[ 94%] Built target sarx_resolution_tests
+[ 95%] Building CXX object CMakeFiles/sarx_recovery_tests.dir/tests/test_recovery.cpp.o
+[ 96%] Linking CXX executable sarx_articulation_tests
+[ 96%] Built target sarx_articulation_tests
+[ 97%] Building CXX object CMakeFiles/sarx_adaptive_tests.dir/tests/test_adaptive.cpp.o
+[ 98%] Linking CXX executable sarx_recovery_tests
+[ 98%] Built target sarx_recovery_tests
+[100%] Linking CXX executable sarx_adaptive_tests
+[100%] Built target sarx_adaptive_tests
+build exit 0
