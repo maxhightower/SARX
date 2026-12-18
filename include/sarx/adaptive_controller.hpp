@@ -40,6 +40,9 @@ struct ControllerConfig {
     double step_length{0.36};        // m, foot-to-foot at touchdown
     double single_support_time{0.46};
     double double_support_time{0.32};
+    double heel_margin{0.02};
+    bool predictive{true};           // short-horizon candidate rollouts after a damage replan (needs an owner that runs them)
+    double predict_horizon{3.0};     // s simulated per candidate        // m, root kept this far ahead of the stance heel after weight transfer
     double clearance{0.06};          // m swing apex
     double lateral_shift{0.45};      // 1 = pelvis fully over the stance foot
     double stand_crouch{0.012};      // m
@@ -125,6 +128,26 @@ public:
     // Planned stride scale with `chain` as the stance leg (0 = cannot bear).
     [[nodiscard]] double plan_stride(int chain, std::string* why = nullptr, double* stiffness = nullptr) const;
 
+    // ---- predictive adaptation (SARX-4R5) ---------------------------------
+    // After a damage replan the reactive plan is only a static estimate. The
+    // owner of the simulation (Scenario) may evaluate a small set of gait
+    // candidates by short-horizon rollouts on copies of the full state and
+    // commit the best one with apply_candidate().
+    struct GaitCandidate {
+        std::string label;
+        std::vector<double> leg_scale;  // per chain index (legs only)
+        std::vector<double> leg_stiff;
+        bool stop{false};               // come to a stand instead of walking on
+    };
+    [[nodiscard]] bool prediction_pending() const { return predict_pending_; }
+    // Planted-foot drift beyond half the shortest sole length = support lost.
+    [[nodiscard]] double support_drift_limit() const;
+    [[nodiscard]] std::vector<GaitCandidate> gait_candidates() const;
+    void apply_candidate(const GaitCandidate& c, const std::string& detail);
+    void clear_prediction() { predict_pending_ = false; }
+    // Re-points a copied controller at the copies of its body and binding.
+    void rebind(const BoundAnatomy& bound, AnatomicalRuntime& runtime) { bound_ = &bound; runtime_ = &runtime; }
+
 private:
     struct Foot {
         bool planted{true};
@@ -171,6 +194,7 @@ private:
 
     std::vector<int> legs_, arms_;
     std::vector<Sole> soles_;
+    bool predict_pending_{false};
     std::vector<Foot> feet_;            // per chain index (unused for arms)
     std::vector<double> plan_;          // planned DOF angles (IK warm start)
     std::vector<double> neutral_;
