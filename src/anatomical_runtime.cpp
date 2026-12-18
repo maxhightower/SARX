@@ -77,11 +77,8 @@ AnatomicalRuntime::AnatomicalRuntime(const BoundAnatomy& bound, AnatomicalRuntim
     : body_(bound.desc), config_(config) {
     region_names_ = bound.region_names;
     voxel_region_ = bound.voxel_region;
-    // Rig-bound bodies enter the dynamic solver in arbitrary poses; the
-    // translational bone ball joints of the V0.5 solver inject energy there
-    // (docs/sarx_1_4_architecture.md, "Known solver limits"), so articulations
-    // are carried by the ligament bonds and the surrounding tissue instead.
-    config_.step.bone_joints = false;
+    // Rig-bound bodies are articulated (SARX-4R1): rigid ball joints at the
+    // rig pivots, joints enabled (the AnatomyStepConfig default).
     init({}, {});
 }
 

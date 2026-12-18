@@ -1100,6 +1100,17 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         }
         out.articulations.push_back(std::move(ba));
     }
+
+    // Skeleton description for the articulated solver (SARX-4R1): hierarchy,
+    // rest pivots and the authored passive range of every articulation.
+    desc.joint_parents.resize(rig.joints.size());
+    desc.joint_rest_positions.resize(rig.joints.size());
+    for (std::size_t jn = 0; jn < rig.joints.size(); ++jn) {
+        desc.joint_parents[jn] = rig.joints[jn].parent;
+        desc.joint_rest_positions[jn] = rig.rest_joint_position(static_cast<int>(jn));
+    }
+    for (const auto& a : out.articulations)
+        for (const auto& d : a.dofs) desc.joint_limits.push_back({static_cast<std::uint16_t>(a.joint), d.axis, d.min_angle, d.max_angle});
     for (const SchemaChain& sc : schema.chains) {
         BoundChain bc;
         bc.name = sc.name;

@@ -27,6 +27,7 @@ add_library(sarx
     src/anatomical_humanoid.cpp
     src/voxel_skin.cpp
     src/anatomy.cpp
+    src/anatomy_articulation.cpp
     src/anatomy_render.cpp
     src/json.cpp
     src/rig_asset.cpp
@@ -116,6 +117,10 @@ if (SARX_BUILD_TOOLS)
     target_link_libraries(sarx_anatomy_bench PRIVATE sarx)
     target_compile_features(sarx_anatomy_bench PRIVATE cxx_std_20)
 
+    add_executable(sarx_joint_diag tools/sarx_joint_diag.cpp)
+    target_link_libraries(sarx_joint_diag PRIVATE sarx)
+    target_compile_features(sarx_joint_diag PRIVATE cxx_std_20)
+
     add_executable(sarx_unified
         tools/sarx_unified.cpp
     )
@@ -172,7 +177,7 @@ if (SARX_BUILD_TESTS)
     add_test(NAME sarx_anatomy_tests COMMAND sarx_anatomy_tests)
 
     # SARX-1..4 unified runtime gates (library-only; run in consumer builds).
-    foreach(SARX_UNIFIED_TEST unified_runtime rig_binding capability)
+    foreach(SARX_UNIFIED_TEST unified_runtime rig_binding capability articulation)
         add_executable(sarx_${SARX_UNIFIED_TEST}_tests
             tests/test_${SARX_UNIFIED_TEST}.cpp
         )
@@ -182,6 +187,7 @@ if (SARX_BUILD_TESTS)
         target_compile_features(sarx_${SARX_UNIFIED_TEST}_tests PRIVATE cxx_std_20)
         add_test(NAME sarx_${SARX_UNIFIED_TEST}_tests COMMAND sarx_${SARX_UNIFIED_TEST}_tests)
     endforeach()
+    set_tests_properties(sarx_articulation_tests PROPERTIES TIMEOUT 1800)
     # SARX-4 acceptance matrix: one binary, one CTest entry per gate group.
     add_executable(sarx_adaptive_tests tests/test_adaptive.cpp)
     target_link_libraries(sarx_adaptive_tests PRIVATE sarx)

@@ -1,0 +1,4 @@
+  farthest voxel 5379 skin at (-0.37 0.02 0.38) target (-0.37 0.02 0.38) joints ball_r:1.00  voxels beyond 1.3 m: 0
+scenario=s4c_q_sever_stance joints=1 legacy=0 release_frame=156
+  E at release=1004 J  E max=1004 J (ratio 1.0000)  KE max=404.5 J  max joint gap=0.001338 m  max speed=16.49 m/s  lowest=-0.0450 m  finite=1
+  islands=2  bonds live start/release/end=13957/13911/13911  farthest voxel from main island centre=0.746 m  main island radius=0.746 m  fragments=21 joints=19

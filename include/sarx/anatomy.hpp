@@ -27,8 +27,11 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
+#include <cstdio>
+#include <functional>
 #include <string>
 #include <unordered_map>
+#include <utility>
 #include <vector>
 
 namespace sarx {
@@ -128,7 +131,27 @@ struct AnatomyVoxelDesc {
     std::uint8_t bond_group{0};
 };
 
+// Passive range of one rotational degree of freedom of a joint relative to
+// its parent joint's bone (radians about `axis`, given in the rest frame).
+struct AnatomyJointLimit {
+    std::uint16_t joint{kNoJoint};
+    Vec3 axis{1.0, 0.0, 0.0};
+    double lo{-0.5};
+    double hi{0.5};
+};
+
 struct AnatomyDesc {
+    // Optional skeleton description (SARX-4R1). When `joint_parents` is given
+    // the body is *articulated*: bone fragments of parent/child joints are
+    // coupled by ball joints at the child's rest pivot, soft tissue takes its
+    // stress-free shape from the current skeleton (rig or physical), and
+    // `joint_limits` bound passive motion. Without it the V0.5 lattice
+    // behaviour is unchanged.
+    std::vector<int> joint_parents;
+    std::vector<Vec3> joint_rest_positions;
+    std::vector<AnatomyJointLimit> joint_limits;
+    // Swing allowed (radians) for articulated joints with no authored limit.
+    double default_joint_swing{0.45};
     Vec3 origin{};
     double voxel_size{0.02};
     std::vector<AnatomyVoxelDesc> voxels;
@@ -171,6 +194,17 @@ struct AnatomyStepConfig {
     // articulation. The unified runtime turns these off for rig-posed bodies:
     // see docs/sarx_1_4_architecture.md ("Known solver limits").
     bool bone_joints{true};
+    // Diagnostic only (SARX-4R1): run the pre-4R translational joint solve so
+    // the original defect stays reproducible. Never use in a runtime.
+    bool legacy_bone_joints{false};
+    /// Articulated bodies: a voxel that starts a substep below the ground
+    /// (an animated foot authored through the floor, then released) is
+    /// brought out at no more than this speed instead of in one substep.
+    double max_depenetration_speed{0.5};
+    /// Articulated bodies: fraction of the strain rate along each live bond
+    /// removed per substep (axial Kelvin-Voigt damping between voxel centres;
+    /// central, so linear and angular momentum are untouched).
+    double strain_damping{0.2};
     // Stacking mass scaling (Macklin et al. 2014, section 5.2): while solving,
     // inverse mass is multiplied by exp(k * height above ground) so load paths
     // to the ground converge in few iterations. 0 disables.
@@ -279,6 +313,23 @@ struct AnatomyGrab {
     bool active{true};
 };
 
+// Mechanical bookkeeping over the simulated (non-kinematic) part of a body,
+// for solver diagnostics (SARX-4R1). Energies in joules, SI units throughout.
+struct AnatomyMechanics {
+    std::size_t dynamic_voxels{};
+    double mass{};
+    Vec3 com{};
+    Vec3 linear_momentum{};
+    Vec3 angular_momentum{};   // about `com`
+    double kinetic{};
+    double potential{};        // -m g . x
+    double bond_gap_proxy{};   // sum over live bonds of mean squared corner gap (m^2)
+    double max_speed{};
+    double max_joint_gap{};    // worst bone-joint anchor separation (m)
+    double lowest{};           // lowest corner height (m)
+    bool finite{true};
+};
+
 class AnatomyBody {
 public:
     AnatomyBody() = default;
@@ -378,6 +429,30 @@ public:
     void apply_voxel_impulse(std::uint32_t v, const Vec3& impulse);
     [[nodiscard]] bool rig_released() const { return rig_released_; }
     [[nodiscard]] const std::vector<std::uint16_t>& root_joints() const { return root_joints_; }
+
+    // Solver diagnostics (read-only). `observer` runs after every substep.
+    [[nodiscard]] AnatomyMechanics mechanics(const Vec3& gravity = {0.0, -9.81, 0.0}) const;
+    void set_substep_observer(std::function<void(int)> observer) { substep_observer_ = std::move(observer); }
+    [[nodiscard]] bool articulated() const { return articulated_; }
+    // Largest distance (m) of any simulated bone voxel from the rigid placement
+    // of its fragment: 0 for perfectly rigid bone.
+    [[nodiscard]] double bone_shape_error() const;
+    // Worst current ball-joint anchor separation (m), evaluated on demand.
+    [[nodiscard]] double bone_joint_gap() const;
+    // Largest passive-range violation of any joint at the last substep (radians).
+    [[nodiscard]] double joint_limit_excess() const { return last_limit_excess_; }
+    // Physical rest->world transform of rig joint `j` on the rig-authoritative
+    // (or, after release, the root) skeleton; false when no live bone carries it.
+    [[nodiscard]] bool physical_joint_transform(std::uint16_t j, JointTransform& out);
+    /// Physical skeleton for overlays: per live articulation the parent
+    /// fragment centre, the joint anchor carried by the parent, the anchor
+    /// carried by the child, and the child fragment centre (world space).
+    struct SkeletonLink { Vec3 parent_centre, parent_anchor, child_anchor, child_centre; bool pivot; };
+    [[nodiscard]] std::vector<SkeletonLink> skeleton_links();
+    void debug_bond_stats(std::FILE* out) const;
+    void set_joint_trace(std::FILE* f) { joint_trace_ = f; }
+    [[nodiscard]] std::size_t bone_fragment_count() const { return bone_clusters_.size(); }
+    [[nodiscard]] std::size_t bone_joint_count() const { return bone_joints_.size(); }
 
     // Order-independent digest of all particle positions and topology flags.
     [[nodiscard]] std::uint64_t state_hash() const;
@@ -482,6 +557,14 @@ private:
         bool kinematic{false};
         bool grounded{false};
         bool warm{false};  // q holds a rotation estimate for the current motion
+        std::uint16_t joint{kNoJoint};
+        std::array<double, 9> inv_inertia_rest{};  // about rest_com, rest axes
+        bool pinned{false};  // some voxel is still rig-driven (immovable)
+        // Segment = fragment + released tissue following it (voxel, skin weight).
+        std::vector<std::pair<std::uint32_t, float>> followers;
+        Vec3 seg_rest_com{};
+        double seg_inv_mass{0.0};
+        std::array<double, 9> seg_inv_inertia_rest{};
     };
     // Ball joint between two bone fragments that still share an intact
     // articulation (bone-bone bond across different rig joints).
@@ -497,6 +580,9 @@ private:
         Vec3 bias{};
         bool calibrated{false};
         std::uint32_t key_a{}, key_b{};  // lowest voxel of each fragment
+        bool pivot{false};          // rest_anchor is the rig pivot of `child`
+        std::uint16_t child{kNoJoint};  // rig joint whose limits apply (b relative to a when !flip)
+        bool flip{false};           // true when fragment a belongs to the child joint
     };
     std::vector<BoneCluster> bone_clusters_;
     std::vector<BoneJoint> bone_joints_;
@@ -509,6 +595,61 @@ private:
 
     std::vector<TearEvent> recent_tears_;
     int last_substeps_{0};
+    std::function<void(int)> substep_observer_;
+    double last_joint_gap_{0.0};
+    std::FILE* joint_trace_{nullptr};
+    std::vector<std::uint8_t> bond_articular_;
+
+    // ---- articulated bodies (SARX-4R1) ------------------------------------
+    bool articulated_{false};
+    std::vector<int> joint_parent_;
+    std::vector<Vec3> joint_rest_;
+    std::vector<AnatomyJointLimit> joint_limits_;
+    double default_swing_{0.45};
+    // Frame used for the stress-free corner offsets of each voxel (9 floats).
+    std::vector<std::array<float, 9>> skin_f_;
+    // Per voxel slot: index into eff_ (-1 = live rig pose).
+    std::vector<std::array<std::int32_t, 4>> skin_src_;
+    struct EffEntry {
+        bool soft{false};
+        std::uint32_t ref{};       // cluster or soft-frame index
+        std::uint16_t joint{};
+        std::int32_t origin{-1};   // entry this one continued from (rebuild only)
+        JointTransform rel{};      // joint frame relative to the reference frame
+        JointTransform E{};        // current effective rest->world transform
+    };
+    std::vector<EffEntry> eff_;
+    struct SoftFrame {
+        std::vector<std::uint32_t> voxels;
+        std::array<double, 4> q{0, 0, 0, 1};
+        Vec3 ref_com{};
+        JointTransform X{};
+    };
+    std::vector<SoftFrame> soft_frames_;
+    std::vector<float> soft_ref_x_, soft_ref_y_, soft_ref_z_;
+    std::vector<std::uint8_t> soft_ref_set_;
+    std::vector<std::uint8_t> ground_hit_;
+    struct ContactPair { std::uint32_t a, b; float nx, ny, nz; };
+    std::vector<ContactPair> contact_pairs_;  // island-island contacts of this substep (articulated)
+    std::vector<float> cvx_, cvy_, cvz_, ccx_, ccy_, ccz_;  // per-voxel centre velocity/position scratch
+    std::vector<float> ground_floor_;  // per-voxel contact plane this substep (bounded depenetration)
+    std::vector<std::uint32_t> bone_piece_;   // authored bone piece of each hard voxel (rest lattice)
+    std::vector<std::uint8_t> bond_lattice_;  // 1 = plain lattice bond (untied frames)
+    bool skin_sources_dirty_{true};
+    bool config_bone_rigidity_off_{false};
+    void rebuild_skin_sources();
+    void update_skin_frames();
+    void seed_cluster_frame(BoneCluster& c);
+    bool ground_contact_rigid(BoneCluster& c);
+    void move_cluster(BoneCluster& c, const Vec3& dx, const Vec3& dtheta);
+    void solve_bone_joints_rigid();
+    [[nodiscard]] Vec3 limit_excess(const BoneJoint& j) const;
+    void solve_joint_limits();
+    double last_limit_excess_{0.0};
+    [[nodiscard]] JointTransform cluster_transform(const BoneCluster& c) const;
+    bool diag_skip_articular_{false};
+    bool diag_zero_gap_{false};
+    bool joints_solved_{true};
 };
 
 // ---- builders ---------------------------------------------------------------

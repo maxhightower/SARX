@@ -1,0 +1,29 @@
+{
+  "document": "SARX-4R closeout progress",
+  "base_sha": "883c1c4d0b6039db8ac2d496948b3186c4d00a40",
+  "branch": "research/sarx-4r-closeout",
+  "updated": "2026-12-18",
+  "registered_failing_tests": ["sarx_s2b_skin_error_gate", "sarx_s4_B", "sarx_s4_G"],
+  "phases": {
+    "R1": {
+      "verdict": "PASS",
+      "visual": "PENDING_USER_REVIEW",
+      "gates": {
+        "R1-A": "PASS: reproduced (energy x164.7, 140 islands), eight causes isolated by experiment, fixed at source",
+        "R1-B": "PASS: joints enabled in AnatomicalRuntime; sarx_articulation_tests 206/206",
+        "R1-C": "PASS: isolated release momentum/energy within predeclared tolerances (angular tolerance restated once, correction log 1)",
+        "R1-D": "PASS on metrics: S4-C, S4-G sever, video-6 and three extra release phases, energy ratio 1.0000, max joint gap 10.7 mm (0.43 h), no bonds torn; penetration metric split (correction log 4)",
+        "R1-E": "PASS: full CTest 32/35, only the three registered failures"
+      },
+      "evidence": "evidence/sarx_4r/r1, evidence/sarx_4r/videos/r1",
+      "open": ["no intra-island self-contact", "fully dynamic step 90-165 ms/frame", "full-body falls not run under sanitizers"]
+    },
+    "R2": {"verdict": "NOT_STARTED"},
+    "R3": {"verdict": "NOT_STARTED"},
+    "R4": {"verdict": "NOT_STARTED"},
+    "R5": {"verdict": "NOT_STARTED"},
+    "R6": {"verdict": "NOT_STARTED"},
+    "R7": {"verdict": "NOT_STARTED"},
+    "R8": {"verdict": "NOT_STARTED"}
+  }
+}

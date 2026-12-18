@@ -155,6 +155,7 @@ static int cmd_run(const std::vector<std::string>& args) {
     const bool video = arg_flag(args, "--video") && !out_dir.empty();
     const std::string view = arg_value(args, "--view", sc->document().string_or("view", "external"));
     const std::string sha = arg_value(args, "--sha", "unknown");
+    const bool skeleton = arg_flag(args, "--skeleton") || sc->document().find("skeleton") != nullptr;
     if (!out_dir.empty()) std::filesystem::create_directories(out_dir);
     const std::string stem = out_dir.empty() ? "" : out_dir + "/" + sc->name();
     AnatomyCamera cam;
@@ -205,6 +206,16 @@ static int cmd_run(const std::vector<std::string>& args) {
         if (f.mode != ControlMode::Falling && f.mode != ControlMode::Down) {
             frame.lines.push_back({{f.com.x, 0.002, f.com.z}, f.com, {240, 220, 90}, 1});
             frame.points.push_back({{f.com.x, 0.004, f.com.z}, {240, 220, 90}, 0.018});
+        }
+        if (skeleton) {
+            // Physical skeleton: fragment centres joined through the joint
+            // anchors each side carries (a visible gap is a separated joint).
+            for (const auto& l : sc->runtime().body_mut().skeleton_links()) {
+                frame.lines.push_back({l.parent_centre, l.parent_anchor, {255, 255, 255}, 2});
+                frame.lines.push_back({l.child_anchor, l.child_centre, {255, 255, 255}, 2});
+                frame.lines.push_back({l.parent_anchor, l.child_anchor, {255, 60, 60}, 3});
+                frame.points.push_back({l.parent_anchor, l.pivot ? Rgb8{255, 200, 60} : Rgb8{120, 200, 255}, 0.012});
+            }
         }
         if (sc->controller().intent().kind == IntentKind::Reach || f.reach >= 0)
             frame.points.push_back({sc->reach_target(), {90, 200, 255}, 0.03});
