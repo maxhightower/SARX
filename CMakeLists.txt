@@ -177,7 +177,7 @@ if (SARX_BUILD_TESTS)
     add_test(NAME sarx_anatomy_tests COMMAND sarx_anatomy_tests)
 
     # SARX-1..4 unified runtime gates (library-only; run in consumer builds).
-    foreach(SARX_UNIFIED_TEST unified_runtime rig_binding capability articulation)
+    foreach(SARX_UNIFIED_TEST unified_runtime rig_binding capability articulation resolution)
         add_executable(sarx_${SARX_UNIFIED_TEST}_tests
             tests/test_${SARX_UNIFIED_TEST}.cpp
         )

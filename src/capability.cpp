@@ -1,5 +1,6 @@
 #include "sarx/capability.hpp"
 
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -178,6 +179,29 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 jg.distal_bone.push_back(distal);
             }
         }
+        if (jg.across_bonds.empty()) {
+            // Capsular articulation (SARX-4R3): the two bones do not touch at
+            // this resolution (Quaternius ankle at 2.5 cm). The load path is
+            // the tissue that spans the joint: live bonds between distal-
+            // segment and parent-segment voxels within 3 h of the pivot, as in
+            // the articulated solver's capsular joints. With no such tissue
+            // the joint stays Unknown (fail closed).
+            for (std::size_t b = 0; b < body.bond_count(); ++b) {
+                const std::uint32_t va = body.bond_voxel_a(b), vb = body.bond_voxel_b(b);
+                const int ja = body.voxel_primary_joint(va), jb = body.voxel_primary_joint(vb);
+                const bool da = ja == art.joint, db = jb == art.joint;
+                if (da == db) continue;
+                const std::uint32_t distal = da ? va : vb, proximal = da ? vb : va;
+                if (body.voxel_primary_joint(proximal) != art.parent_joint) continue;
+                if (length(body.voxel_rest_center(distal) - art.pivot) > 3.0 * h) continue;
+                jg.across_bonds.push_back(static_cast<std::uint32_t>(b));
+                if (!distal_mark[distal]) {
+                    distal_mark[distal] = 1;
+                    jg.distal_bone.push_back(distal);
+                }
+            }
+            jg.capsular = !jg.across_bonds.empty();
+        }
         if (art.distal_joint >= 0) {
             const Vec3 dir = normalized(art.distal_rest - art.pivot);
             const double len = length(art.distal_rest - art.pivot);
@@ -197,6 +221,18 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 jg.shaft_cross.push_back({static_cast<std::uint32_t>(b), k});
                 ++jg.shaft_rest[static_cast<std::size_t>(k)];
             }
+        }
+        if (std::getenv("SARX_CAP_DEBUG")) {
+            std::map<std::string, int> hist;
+            for (std::uint32_t v = 0; v < nv; ++v) {
+                const double d = length(body.voxel_rest_center(v) - art.pivot);
+                if (d > 2.5 * h) continue;
+                const int pj = body.voxel_primary_joint(v);
+                hist[std::string(pj == art.joint ? "dist" : pj == art.parent_joint ? "par" : "oth") + "/" + tissue_name(body.voxel_tissue(v))]++;
+            }
+            std::fprintf(stderr, "pivot %s capsular=%d across=%zu:", art.name.c_str(), jg.capsular ? 1 : 0, jg.across_bonds.size());
+            for (const auto& [k, c] : hist) std::fprintf(stderr, " %s=%d", k.c_str(), c);
+            std::fprintf(stderr, "\n");
         }
         joints_.push_back(std::move(jg));
 
@@ -344,6 +380,8 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 } else {
                     g.modelled = true;
                 }
+                if (std::getenv("SARX_CAP_DEBUG"))
+                    std::fprintf(stderr, "  %s origin=%zu insertion=%zu soft_o=%zu soft_i=%zu -> %s\n", g.name.c_str(), g.origin_bonds.size(), g.insertion_bonds.size(), soft_origin.size(), soft_insertion.size(), g.modelled ? "modelled" : g.unmodelled_reason.c_str());
                 return g;
             };
             const bool can_split = length(dof.side_positive) > 0.5;
@@ -431,6 +469,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
             double live = 0.0;
             for (const auto b : jg.across_bonds) live += bond_weight(b);
             jc.bone_continuity = live / static_cast<double>(jg.across_bonds.size());
+            jc.capsular = jg.capsular;
             jc.distal_attached = false;
             for (const auto v : jg.distal_bone)
                 if (runtime.voxel_attached(v)) { jc.distal_attached = true; break; }
@@ -450,6 +489,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
                 jc.status = CapabilityStatus::Degraded;
                 jc.reason = "bone/joint load path at " + pct(jc.load_capacity);
             }
+            if (jc.capsular && jc.reason.empty()) jc.reason = "capsular articulation: no bony contact at this resolution; load path is the spanning tissue";
         }
         snap.joints.push_back(std::move(jc));
     }

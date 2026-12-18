@@ -172,6 +172,45 @@ also grew voxels on the Quaternius feet made `sarx_s4_B` pass, because the *abla
 fails again (adaptive 2.58 m, ablation 3.27 m). This is input sensitivity of the S4-B comparison,
 not an adaptation result (see R5).
 
+## R3 — resolution-independent topology
+
+New registered test `sarx_resolution_tests` (`tests/test_resolution.cpp`, gates written in its
+header before the first run): both rigs at 2, 2.5, 3, 5 cm. Result: 164/164 checks
+(`evidence/sarx_4r/r3/resolution_tests.txt`).
+
+| rig, h | binds | modelled / Unknown actuators | articulated release: E ratio, max joint gap, bone error |
+|---|---|---|---|
+| Quaternius 2.0 cm | yes | 38 / 4 (ankles) | 1.0000, 0.31 h, 0.00 h |
+| Quaternius 2.5 cm | yes | 38 / 4 (ankles) | 1.0000, 0.18 h, 0.00 h |
+| Quaternius 3.0 cm | yes | 34 / 8 (ankles, elbows) | 1.0000, 0.07 h, 0.00 h |
+| Quaternius 5.0 cm | **yes** (baseline: rejected, `left_hand` owned no voxels) | 6 / 36 | 1.0000, 0.02 h, 0.00 h |
+| brawler 2.0 cm | yes | 36 / 6 (waist) | 1.0000, 0.21 h, 0.00 h |
+| brawler 2.5 cm | yes | 42 / 0 | 1.0000, 0.18 h, 0.00 h |
+| brawler 3.0 cm | yes | 38 / 4 (elbows) | 1.0000, 0.11 h, 0.00 h |
+| brawler 5.0 cm | yes | 20 / 22 | 1.0000, 0.06 h, 0.00 h |
+
+Changes: the R2 thin-feature completion is what lets the Quaternius bind at 5 cm; the capability
+model gained a capsular joint path (a joint with no bony contact is carried by the tissue that
+spans it, flagged `capsular`; Unknown if there is none). No joint needed it in this sweep.
+
+**Quaternius ankles at 2.5 cm: not achieved.** Measured: within 2.5 voxels of the ankle pivot the
+anatomy is bone and skin only (no muscle or tendon voxel) and the calf actuator ends more than
+2.5 h above the joint, so no actuator can insert on the foot. Two capability-side anchor
+fallbacks (insertion on distal soft tissue, insertion through the skin sheath) were tried; neither
+found an attachment, and both were reverted rather than inventing one. Making the ankle actuated
+needs the binder to create tendon tissue across the ankle (Achilles), which changes the anatomy
+under every S2/S3 test; left as the open item. The ankles stay Unknown and grant zero torque.
+
+| gate | verdict |
+|---|---|
+| R3-A both rigs bind at 2 / 2.5 / 3 / 5 cm | PASS |
+| R3-B articulated physics stable at every resolution | PASS |
+| R3-C Unknown fails closed (zero torque, reason) | PASS |
+| R3-D Quaternius ankles functional at 2.5 cm | FAIL |
+| (reported) capability does not survive coarsening: 6 of 42 actuators modelled on Quaternius at 5 cm | — |
+
+Full CTest 33/36: only the three registered failures.
+
 ## Correction log
 
 Every place where a predeclared number, metric or fixture of this closeout was changed after

@@ -39,7 +39,15 @@
       "evidence": "evidence/sarx_4r/r2"
     },
     "R3": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PARTIAL",
+      "gates": {
+        "R3-A": "PASS",
+        "R3-B": "PASS",
+        "R3-C": "PASS",
+        "R3-D ankles": "FAIL: no contractile tissue across the Quaternius ankle at 2.5 cm"
+      },
+      "test": "sarx_resolution_tests 164/164",
+      "evidence": "evidence/sarx_4r/r3"
     },
     "R4": {
       "verdict": "NOT_STARTED"
