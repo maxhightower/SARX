@@ -1,0 +1,22 @@
+{
+ "name": "r6_b_getup_prone",
+ "purpose": "second rig: shoved forward, gets up",
+ "schema": "../assets/anatomy/sarx_brawler.json",
+ "duration": 12.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 1.0,
+   "label": "shoved forward",
+   "knockdown": {
+    "velocity": [
+     0,
+     0,
+     2.5
+    ],
+    "reason": "shoved forward"
+   }
+  }
+ ]
+}

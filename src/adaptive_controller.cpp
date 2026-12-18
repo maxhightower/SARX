@@ -30,6 +30,7 @@ const char* control_mode_name(ControlMode m) {
     case ControlMode::SingleSupport: return "single_support";
     case ControlMode::Falling: return "falling";
     case ControlMode::Down: return "down";
+    case ControlMode::Recovering: return "recovering";
     }
     return "?";
 }
@@ -706,7 +707,8 @@ void AdaptiveController::monitor(double dt) {
 
 void AdaptiveController::update(double dt) {
     time_ += dt;
-    if (status_.mode == ControlMode::Down) return;
+    if (status_.mode == ControlMode::Down) { update_down(dt); return; }
+    if (status_.mode == ControlMode::Recovering) { update_recovery(dt); return; }
     if (status_.mode == ControlMode::Falling) {
         fall_time_ += dt;
         if (fall_time_ >= config_.fall_settle_time) set_mode(ControlMode::Down, status_.reason);

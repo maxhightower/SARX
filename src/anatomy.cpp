@@ -532,12 +532,104 @@ void AnatomyBody::snap_to_pose() {
 }
 
 void AnatomyBody::release_rig() {
+    rig_at_release_ = rig_enabled_;
+    kinematic_at_release_ = kinematic_;
     rig_released_ = true;
     std::fill(rig_enabled_.begin(), rig_enabled_.end(), 0u);
     std::fill(kinematic_.begin(), kinematic_.end(), 0u);
     topology_dirty_ = true;
     skin_sources_dirty_ = true;
     if (articulated_) rebuild_skin_sources();
+}
+
+void AnatomyBody::reacquire_rig(double blend_time) {
+    if (!rig_released_ || rig_at_release_.size() != tissue_.size()) return;
+    if (topology_dirty_) rebuild_components();
+    // Largest component by live root-joint bone among the voxels that held
+    // the rig at release.
+    std::vector<std::size_t> root_bone(components_.size(), 0);
+    for (std::uint32_t v = 0; v < tissue_.size(); ++v) {
+        if (!alive_[v] || !rig_at_release_[v]) continue;
+        if (tissue_[v] != Tissue::Bone && tissue_[v] != Tissue::Marrow) continue;
+        int best = 0;
+        for (int k = 1; k < 4; ++k)
+            if (weights_[v][k] > weights_[v][best]) best = k;
+        if (std::find(root_joints_.begin(), root_joints_.end(), joints_[v][best]) != root_joints_.end()) ++root_bone[component_of_[v]];
+    }
+    std::size_t winner = components_.size();
+    for (std::size_t c = 0; c < components_.size(); ++c)
+        if (root_bone[c] > 0 && (winner == components_.size() || root_bone[c] > root_bone[winner])) winner = c;
+    if (winner == components_.size()) return;
+    rig_released_ = false;
+    for (std::uint32_t v = 0; v < tissue_.size(); ++v) {
+        if (!alive_[v] || !rig_at_release_[v] || component_of_[v] != winner) continue;
+        rig_enabled_[v] = 1u;
+        kinematic_[v] = kinematic_at_release_[v] == 0 ? 0u : 1u;
+    }
+    rebase_reacquire_blend(blend_time);
+    island_calm_.clear();
+    topology_dirty_ = true;
+    skin_sources_dirty_ = true;
+    bone_clusters_dirty_ = true;
+    ++topology_revision_;
+    if (articulated_) {
+        compact_active();
+        rebuild_skin_sources();
+    }
+}
+
+void AnatomyBody::rebase_reacquire_blend(double blend_time) {
+    compute_rig_targets();
+    const std::size_t np = px_.size();
+    blend_ox_.assign(np, 0.0f);
+    blend_oy_.assign(np, 0.0f);
+    blend_oz_.assign(np, 0.0f);
+    for (std::uint32_t v = 0; v < tissue_.size(); ++v) {
+        if (!alive_[v] || !rig_enabled_[v] || kinematic_[v] != 1) continue;
+        const auto& m = target_m_[v];
+        for (int c = 0; c < 8; ++c) {
+            const float ox = (c & 1) ? r_ : -r_, oy = (c & 2) ? r_ : -r_, oz = (c & 4) ? r_ : -r_;
+            const std::size_t p = static_cast<std::size_t>(v) * 8 + static_cast<std::size_t>(c);
+            blend_ox_[p] = px_[p] - (target_x_[v] + m[0] * ox + m[3] * oy + m[6] * oz);
+            blend_oy_[p] = py_[p] - (target_y_[v] + m[1] * ox + m[4] * oy + m[7] * oz);
+            blend_oz_[p] = pz_[p] - (target_z_[v] + m[2] * ox + m[5] * oy + m[8] * oz);
+        }
+    }
+    blend_total_ = blend_left_ = std::max(blend_time, 1e-6);
+}
+
+double AnatomyBody::min_rig_target_y() const {
+    double lo = 1e300;
+    for (std::size_t v = 0; v < tissue_.size(); ++v) {
+        if (!alive_[v] || !rig_enabled_[v]) continue;
+        const auto& m = target_m_[v];
+        const double ext = std::abs(m[1]) * r_ + std::abs(m[4]) * r_ + std::abs(m[7]) * r_;
+        lo = std::min(lo, static_cast<double>(target_y_[v]) - ext);
+    }
+    return lo;
+}
+
+Vec3 AnatomyBody::rig_target_center_of_mass() const {
+    Vec3 sum{};
+    double mass = 0.0;
+    for (std::size_t v = 0; v < tissue_.size(); ++v) {
+        if (!alive_[v] || !rig_enabled_[v] || voxel_inv_mass_[v] <= 0.0f) continue;
+        const double m = 1.0 / voxel_inv_mass_[v];
+        sum += Vec3{target_x_[v], target_y_[v], target_z_[v]} * m;
+        mass += m;
+    }
+    return mass > 0.0 ? sum / mass : Vec3{};
+}
+
+double AnatomyBody::largest_component_max_speed() {
+    if (topology_dirty_) rebuild_components();
+    const AnatomyComponent* big = nullptr;
+    for (const auto& c : components_)
+        if (!big || c.voxels.size() > big->voxels.size()) big = &c;
+    double top = 0.0;
+    if (!big) return top;
+    for (const auto v : big->voxels) top = std::max(top, length(voxel_velocity(v)));
+    return top;
 }
 
 void AnatomyBody::set_sim_mode(AnatomySimMode mode) {
@@ -632,6 +724,15 @@ std::size_t AnatomyBody::dynamic_voxel_count() const {
 
 void AnatomyBody::drive_kinematic(double dt) {
     const float inv = static_cast<float>(1.0 / dt);
+    // Re-acquisition blend: the offset from the skinned target decays
+    // smoothly to zero (smoothstep in time).
+    float bw = 0.0f;
+    if (blend_left_ > 0.0) {
+        blend_left_ = std::max(0.0, blend_left_ - dt);
+        const double u = 1.0 - blend_left_ / blend_total_;
+        bw = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
+    }
+    const bool blending = bw > 0.0f && blend_ox_.size() == px_.size();
     for (std::size_t v = 0; v < tissue_.size(); ++v) {
         if (!alive_[v] || kinematic_[v] != 1) continue;
         const auto& m = target_m_[v];
@@ -641,9 +742,10 @@ void AnatomyBody::drive_kinematic(double dt) {
             const float oy = (c & 2) ? r_ : -r_;
             const float oz = (c & 4) ? r_ : -r_;
             const std::size_t p = base + static_cast<std::size_t>(c);
-            const float nx = target_x_[v] + m[0] * ox + m[3] * oy + m[6] * oz;
-            const float ny = target_y_[v] + m[1] * ox + m[4] * oy + m[7] * oz;
-            const float nz = target_z_[v] + m[2] * ox + m[5] * oy + m[8] * oz;
+            float nx = target_x_[v] + m[0] * ox + m[3] * oy + m[6] * oz;
+            float ny = target_y_[v] + m[1] * ox + m[4] * oy + m[7] * oz;
+            float nz = target_z_[v] + m[2] * ox + m[5] * oy + m[8] * oz;
+            if (blending) { nx += bw * blend_ox_[p]; ny += bw * blend_oy_[p]; nz += bw * blend_oz_[p]; }
             vx_[p] = (nx - px_[p]) * inv;
             vy_[p] = (ny - py_[p]) * inv;
             vz_[p] = (nz - pz_[p]) * inv;

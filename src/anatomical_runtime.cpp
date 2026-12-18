@@ -32,6 +32,7 @@ const char* anatomy_event_kind_name(AnatomyEventKind kind) {
     case AnatomyEventKind::RigRevoked: return "rig_revoked";
     case AnatomyEventKind::RegionLost: return "region_lost";
     case AnatomyEventKind::Tear: return "tear";
+    case AnatomyEventKind::RigReacquired: return "rig_reacquired";
     }
     return "?";
 }
@@ -227,6 +228,19 @@ void AnatomicalRuntime::release_rig() {
     auto& e = emit(AnatomyEventKind::RigRevoked, 0);
     e.island = rig_island_;
     e.count = body_.stats().live_voxels;
+    refresh_regions(0);
+}
+
+void AnatomicalRuntime::reacquire_rig(const std::vector<JointTransform>& pose, double blend_time) {
+    if (!body_.rig_released()) return;
+    set_pose(pose);
+    pose_prev_ = pose;
+    body_.set_pose(pose);
+    body_.reacquire_rig(blend_time);
+    if (body_.rig_released()) return;  // no root component left
+    sync_topology(0, {});
+    auto& e = emit(AnatomyEventKind::RigReacquired, 0);
+    e.island = rig_island_;
     refresh_regions(0);
 }
 

@@ -303,8 +303,55 @@ The candidate family only changes future steps. Catching these cases needs an in
 
 **Cost:** 10 rollouts take 3.4–10 s of wall time per decision on this container. It is a research evaluator, not a real-time controller, and it is excluded from the R7 frame-time figures.
 
-**Accidental-pass check:** the S4-B ablations now fall because of the R4 heel bound, which is applied identically to both arms of the comparison. Under the reactive controller with the heel bound, S4-B already passed 25/25 before prediction was added.
+**Accidental-pass check:** the S4-B ablations now fall because of the R4 heel bound, which is applied identically to both arms of the comparison. Under the reactive controller with the heel bound, S4-B already ran with no failing checks before prediction was added (adaptive 2.56 / 2.22 m, ablations fell at 1.82 / 1.66 m).
 Prediction is what fixes the e350 regression and raises the protocol no-fall rate. The S4-B pass does not rest on prediction alone.
+
+## R6 — autonomous fall recovery
+
+**Verdict: PASS** on the predeclared gates. The fidelity limit is stated below.
+
+### Design (`src/recovery.cpp`, ADR in `docs/sarx_4r_architecture.md`)
+The sequence is fall → settle → assess → plan → recover.
+
+**Settle:** fastest voxel of the main body < 0.15 m/s for 0.5 s (timeout 6 s).
+
+**Assess:** prospective capability, meaning the anatomy as it is with the "released = passive" blanket rule skipped and every anatomical rule kept, including fail-closed Unknown:
+* Both legs must bear weight (not Invalid, not Unknown).
+* There must be a squat that both legs hold within the commit margin, with the feet flat (≤ 0.15 rad).
+* Depths are tried deepest first. With a weakened leg the assessment also tries giving that leg 35 % or 20 % of the weight, with the root moved toward the stronger foot.
+* If nothing works the body stays down, and the reason names the leg or actuator.
+
+**Re-acquire** (`AnatomyBody::reacquire_rig`):
+* The voxels that held the rig at release regain it, but only those still in the largest root-bone component. Detached branches never regain it.
+* Voxels simulated at release (wounds) stay simulated.
+* Each re-driven voxel blends from its physical position into the ground-fitted skinned pose over 0.35 s, so there is no snap.
+
+**Gather** (1.6 s): measured lying pose → squat. Joint-local rotations are slerped about each pivot, so the skeleton stays connected.
+* The pelvis turns upright along the shortest arc, so prone gets up over the knees and supine sits up.
+* The lowest driven voxel is held on the ground, and the COM horizontal stays where the body lay.
+
+**Rise** (1.4 s): feet fixed and kept level; the root goes up to standing height, then control hands over to Stand.
+
+### Results (`evidence/sarx_4r/r6/recovery_tests.txt`, `sarx_recovery_tests` 53/53)
+| scenario | outcome | max voxel move / frame (≤ 0.10) | lowest driven voxel (≥ −0.02) |
+|---|---|---|---|
+| Quaternius prone | recovers, squat 0.16 m, 40 % budget | 0.037 m | −0.006 m |
+| Quaternius supine | recovers | 0.035 m | −0.003 m |
+| brawler prone (second rig) | recovers, squat 0.11 m, 44 % | 0.039 m | −0.017 m |
+| brawler supine | recovers | 0.028 m | −0.008 m |
+| Quaternius, left knee 500 J then shoved | recovers favouring the right leg (left 35 %), 82–85 % budget | 0.039 m | −0.006 m |
+| Quaternius, forearm severed then shoved | recovers; the forearm island is never driven | 0.036 m | −0.011 m |
+| Quaternius, lower leg severed | **stays down**: "left_leg cannot bear weight (invalid: effector 0% attached)" | — | — |
+
+Every recovery keeps standing ≥ 2 s at ≥ 95 % height (R6-D). Wound voxels stay simulated (R6-E).
+
+**Limits:**
+* The get-up is a kinematic plan gated by static torque feasibility, the same fidelity as the gait. It is not a dynamic simulation of pushing off the ground.
+* Arms are not used for support.
+* The flat-foot constraint limits the squat to 0.11–0.16 m on these rigs.
+* One-legged get-up is not attempted.
+
+**Effect on an existing fixture:** the solver test `video6` needs the body to fall. It now runs with the pre-4R controller (prediction, recovery and the heel bound off), which is the controller that produced that fall, so the solver gate is unchanged. A new check records that the current controller does **not** fall there: it stops after the injury and balances on one leg after the sever. See correction log 15.
 
 ## Correction log
 
@@ -327,3 +374,5 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 12 | R4 | early touchdown, transfer crouch | tried and reverted (made S4-G worse) | logged in R4 section |
 | 13 | R5 | rollout horizon 1.6 → 3.0 s; drift term; support-loss rule | dev-set (S4-B) iterations before freezing | all three iterations in `evidence/sarx_4r/r5/preregistration.md` |
 | 14 | R5 | new test group `sarx_s4_P` | added; supersedes nothing | — |
+| 15 | R6 | `video6` articulated-fall fixture runs with the pre-4R controller (`predictive:false, heel_margin:-1, recover:false`) | R4/R5 controller no longer falls there; the solver gate needs the fall; the new non-falling behaviour is its own check | the fixture's scenario file is unchanged |
+| 16 | R6 | ground fit at re-acquisition | the first evaluation failed R6-C (2.3–3.1 cm under ground during the re-acquisition blend); fixed in code (blend rebased on the ground-fitted pose); gate unchanged | first-run numbers in this entry |

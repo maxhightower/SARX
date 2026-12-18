@@ -151,7 +151,11 @@ public:
     CapabilityModel(const BoundAnatomy& bound, const AnatomicalRuntime& rest_runtime,
                     CapabilityThresholds thresholds = {});
 
-    [[nodiscard]] CapabilitySnapshot evaluate(const AnatomicalRuntime& runtime) const;
+    // `prospective` (SARX-4R6): capability the anatomy would have if the rig
+    // were re-acquired -- the blanket "released = passive" rule is skipped,
+    // every anatomical rule (attachment to the main island, levers, tissue,
+    // fail-closed Unknown) still applies.
+    [[nodiscard]] CapabilitySnapshot evaluate(const AnatomicalRuntime& runtime, bool prospective = false) const;
 
     [[nodiscard]] std::size_t dof_count() const { return dofs_.size(); }
     struct DofRef {

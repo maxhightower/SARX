@@ -348,6 +348,23 @@ public:
     void snap_to_pose();
     // Remove all rig authority (e.g. on death).
     void release_rig();
+    // SARX-4R6: whole-rig release is temporary. Gives rig authority back to
+    // the voxels that held it at release and are still in the largest
+    // root-bone component (detached branches never regain it), with the
+    // current pose (set_pose first). Each re-driven voxel starts where the
+    // physics left it and blends into its skinned target over `blend_time`
+    // seconds (no pose snap). Voxels that were simulated at release (wounds)
+    // stay simulated.
+    void reacquire_rig(double blend_time);
+    // Restarts the re-acquisition blend against the current pose (after the
+    // caller has adjusted it, e.g. fitted it to the ground).
+    void rebase_reacquire_blend(double blend_time);
+    [[nodiscard]] double min_rig_target_y() const;         // lowest corner of all rig-driven targets
+    [[nodiscard]] Vec3 rig_target_center_of_mass() const;  // mass-weighted rig targets
+    [[nodiscard]] double largest_component_max_speed();    // settle test after a fall
+    [[nodiscard]] int joint_parent(std::size_t j) const { return j < joint_parent_.size() ? joint_parent_[j] : -1; }
+    [[nodiscard]] Vec3 joint_rest_position(std::size_t j) const { return j < joint_rest_.size() ? joint_rest_[j] : Vec3{}; }
+    [[nodiscard]] double reacquire_blend_remaining() const { return blend_left_; }
 
     // ---- residency ------------------------------------------------------
     void set_sim_mode(AnatomySimMode mode);
@@ -537,6 +554,9 @@ private:
     std::vector<std::uint16_t> root_joints_;
     std::vector<JointTransform> pose_;
     bool rig_released_{false};
+    std::vector<std::uint8_t> rig_at_release_, kinematic_at_release_;
+    std::vector<float> blend_ox_, blend_oy_, blend_oz_;  // per particle, decaying offset after reacquire_rig
+    double blend_left_{0.0}, blend_total_{0.0};
 
     std::vector<AnatomyGrab> grabs_;
 

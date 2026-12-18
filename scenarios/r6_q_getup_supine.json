@@ -1,0 +1,22 @@
+{
+ "name": "r6_q_getup_supine",
+ "purpose": "intact: shoved backward, falls supine, gets up",
+ "schema": "../assets/anatomy/quaternius_humanoid.json",
+ "duration": 12.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 1.0,
+   "label": "shoved backward",
+   "knockdown": {
+    "velocity": [
+     0,
+     0,
+     -2.5
+    ],
+    "reason": "shoved backward"
+   }
+  }
+ ]
+}

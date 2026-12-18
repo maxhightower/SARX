@@ -121,6 +121,7 @@ Scenario::Scenario(const Json& doc, const std::string& base_dir) : doc_(doc) {
         cc.heel_margin = c->number_or("heel_margin", cc.heel_margin);
         cc.double_support_time = c->number_or("double_support_time", cc.double_support_time);
         cc.predictive = c->bool_or("predictive", cc.predictive);
+        cc.recover = c->bool_or("recover", cc.recover);
         cc.predict_horizon = c->number_or("predict_horizon", cc.predict_horizon);
     }
     controller_ = std::make_unique<AdaptiveController>(*bound_, *runtime_, cc);
@@ -168,6 +169,12 @@ void Scenario::advance() {
             controller_->set_intent(intent);
             if (label.empty()) label = "intent:" + kind;
         }
+        if (const Json* kd = e.body.find("knockdown")) {
+            // Shove: velocity change in the body frame (x right, y up, z forward).
+            const Vec3 rel = vec3(kd->at("velocity"), "knockdown.velocity");
+            controller_->knockdown(kd->string_or("reason", "knocked down"), rotate(axis_angle({0, 1, 0}, controller_->motor().root().yaw), rel));
+            if (label.empty()) label = "knockdown";
+        }
         if (const Json* dmg = e.body.find("damage")) {
             const bool passive = controller_->status().mode == ControlMode::Falling || controller_->status().mode == ControlMode::Down;
             if (!passive) last_pose_ = controller_->motor().joint_transforms();
@@ -182,7 +189,8 @@ void Scenario::advance() {
     runtime_->step(dt_);
     const double t2 = now_ms();
     if (controller_->prediction_pending()) {
-        if (rollout_) controller_->clear_prediction();
+        const ControlMode m = controller_->status().mode;
+        if (rollout_ || m == ControlMode::Falling || m == ControlMode::Down) controller_->clear_prediction();
         else predict();
     }
 

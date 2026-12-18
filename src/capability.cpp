@@ -419,12 +419,12 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
     }
 }
 
-CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) const {
+CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime, bool prospective) const {
     const AnatomyBody& body = runtime.body();
     CapabilitySnapshot snap;
     snap.tick = runtime.tick();
     snap.anatomy_revision = runtime.revision();
-    snap.rig_released = body.rig_released();
+    snap.rig_released = body.rig_released() && !prospective;
 
     auto bond_weight = [&](std::uint32_t b) -> double {
         if (!body.bond_active(b)) return 0.0;

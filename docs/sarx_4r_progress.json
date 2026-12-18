@@ -69,7 +69,12 @@
       "evidence": "evidence/sarx_4r/r5"
     },
     "R6": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PASS",
+      "test": "sarx_recovery_tests 53/53",
+      "cases": "prone+supine x 2 rigs, injured, lost forearm: recover; severed leg: stays down with reason",
+      "limits": "kinematic plan gated by static torque; arms not used; squat 0.11-0.16 m; no one-legged get-up",
+      "visual": "PENDING_USER_REVIEW",
+      "evidence": "evidence/sarx_4r/r6"
     },
     "R7": {
       "verdict": "NOT_STARTED"

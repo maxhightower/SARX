@@ -410,7 +410,25 @@ void test_full_body_falls() {
     const std::string dir = sarx_test::root() + "/scenarios/";
     fall_case("S4-C quaternius stance sever", Json::parse_file(dir + "s4c_q_sever_stance.json"));
     fall_case("S4-G brawler stance sever", Json::parse_file(dir + "s4g_b_sever_stance.json"));
-    fall_case("video6 brawler counter-example", Json::parse_file(dir + "video6_second_character.json"));
+    {
+        // The solver fixture is the video-6 fall as recorded before SARX-4R.
+        // With R4 (heel-bounded weight transfer) and R5 (prediction) the
+        // controller no longer falls in this scenario, so the articulated-fall
+        // check runs it with the pre-4R controller -- prediction and recovery off, legacy
+        // 0.3-stride back-off, the controller that produced the fall -- and
+        // the new behaviour is recorded as its own check (correction log 15).
+        std::string text = Json::parse_file(dir + "video6_second_character.json").dump();
+        text.insert(text.find('{') + 1, "\"controller\":{\"predictive\":false,\"heel_margin\":-1.0,\"recover\":false},");
+        fall_case("video6 brawler counter-example (pre-4R controller)", Json::parse(text));
+        Scenario now(Json::parse_file(dir + "video6_second_character.json"), dir);
+        bool fell = false;
+        while (!now.done()) {
+            now.advance();
+            fell = fell || now.frames().back().mode == ControlMode::Falling;
+        }
+        std::printf("video6 with predictive adaptation: %s, final mode %s\n", fell ? "falls" : "does not fall", control_mode_name(now.controller().status().mode));
+        check(!fell, "video6 with predictive adaptation: stops after the injury and stays up on one leg after the sever");
+    }
     // Additional release phases: the same sever applied at other moments of the gait.
     for (const double t : {2.25, 2.45, 2.85}) {
         Json doc = Json::parse_file(dir + "s4c_q_sever_stance.json");
