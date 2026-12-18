@@ -3,7 +3,11 @@
   "base_sha": "883c1c4d0b6039db8ac2d496948b3186c4d00a40",
   "branch": "research/sarx-4r-closeout",
   "updated": "2026-12-18",
-  "registered_failing_tests": ["sarx_s2b_skin_error_gate", "sarx_s4_B", "sarx_s4_G"],
+  "registered_failing_tests": [
+    "sarx_s2b_skin_error_gate",
+    "sarx_s4_B",
+    "sarx_s4_G"
+  ],
   "phases": {
     "R1": {
       "verdict": "PASS",
@@ -16,14 +20,41 @@
         "R1-E": "PASS: full CTest 32/35, only the three registered failures"
       },
       "evidence": "evidence/sarx_4r/r1, evidence/sarx_4r/videos/r1",
-      "open": ["no intra-island self-contact", "fully dynamic step 90-165 ms/frame", "full-body falls not run under sanitizers"]
+      "open": [
+        "no intra-island self-contact",
+        "fully dynamic step 90-165 ms/frame",
+        "full-body falls not run under sanitizers"
+      ],
+      "note": "re-verified after R2 solver follow-ups: 206/206"
     },
-    "R2": {"verdict": "NOT_STARTED"},
-    "R3": {"verdict": "NOT_STARTED"},
-    "R4": {"verdict": "NOT_STARTED"},
-    "R5": {"verdict": "NOT_STARTED"},
-    "R6": {"verdict": "NOT_STARTED"},
-    "R7": {"verdict": "NOT_STARTED"},
-    "R8": {"verdict": "NOT_STARTED"}
+    "R2": {
+      "verdict": "PARTIAL",
+      "s2b_exceedances": {
+        "baseline": 22,
+        "now": 12
+      },
+      "remaining": "Quaternius hands only (sub-voxel fingers)",
+      "brawler": "all S2-B thresholds pass",
+      "held_out": "binding reads no clips",
+      "evidence": "evidence/sarx_4r/r2"
+    },
+    "R3": {
+      "verdict": "NOT_STARTED"
+    },
+    "R4": {
+      "verdict": "NOT_STARTED"
+    },
+    "R5": {
+      "verdict": "NOT_STARTED"
+    },
+    "R6": {
+      "verdict": "NOT_STARTED"
+    },
+    "R7": {
+      "verdict": "NOT_STARTED"
+    },
+    "R8": {
+      "verdict": "NOT_STARTED"
+    }
   }
 }

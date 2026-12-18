@@ -885,7 +885,7 @@ void AnatomyBody::solve_bond_axis(int axis, std::size_t begin, std::size_t end) 
     }
 }
 
-void AnatomyBody::collide_ground(const AnatomyStepConfig& config) {
+void AnatomyBody::collide_ground(const AnatomyStepConfig& config, bool skip_rigid_bone) {
     // Contact is resolved per voxel, not per corner: clamping individual
     // corners squashes the voxel, VGS re-expands it below the plane, and the
     // clamp turns that into upward velocity every substep (an energy pump).
@@ -894,6 +894,7 @@ void AnatomyBody::collide_ground(const AnatomyStepConfig& config) {
     const float mu = static_cast<float>(config.ground_friction);
     for (const std::uint32_t v : dyn_voxels_) {
         if (!alive_[v]) continue;
+        if (skip_rigid_bone && rigid_bone_[v]) continue;
         const std::size_t b = static_cast<std::size_t>(v) * 8;
         float lowest = py_[b];
         for (std::size_t p = b + 1; p < b + 8; ++p) lowest = std::min(lowest, py_[p]);
@@ -1150,20 +1151,33 @@ void AnatomyBody::step(double dt, const AnatomyStepConfig& config) {
             solve_bone_clusters(static_cast<float>(config.bone_rigidity));
             const bool joints = config.bone_joints && !config.legacy_bone_joints;
             static const bool no_lift = std::getenv("SARX_DIAG_NO_LIFT") != nullptr;
-            for (int round = 0; round < (no_lift ? 0 : 3); ++round) {
+            for (int round = 0; round < (no_lift ? 0 : 8); ++round) {
                 bool lifted = false;
                 for (auto& c : bone_clusters_) {
                     if (c.kinematic || c.voxels.size() < 2) continue;
-                    if (!ground_contact_rigid(c)) continue;
+                    if (!ground_contact_rigid(c, config.ground_friction)) continue;
                     lifted = true;
                 }
-                if (joints) solve_bone_joints_rigid();
                 if (!lifted) break;
+                if (joints) solve_bone_joints_rigid();
             }
-            collide_ground(config);  // tissue carried along by the segment moves
-            solve_bone_clusters(static_cast<float>(config.bone_rigidity));  // the per-voxel pass must not leave bone bent
+            // The substep ends on contact, not on a joint sweep, so rigid bone
+            // never finishes below the floor (joint residual is bounded by the
+            // joint gates instead).
+            if (!no_lift)
+                for (auto& c : bone_clusters_)
+                    if (!c.kinematic && c.voxels.size() >= 2) (void)ground_contact_rigid(c, 0.0);
+            // Tissue carried along by the segment moves; rigid bone was put on
+            // the floor by the rigid contact above and is left alone here (a
+            // per-voxel pass would bend it, and re-fitting it afterwards
+            // pushed it back below the floor).
+            collide_ground(config, true);
         }
         pool.run(nd, velocities);
+        if (articulated_ && config.bone_joints && !config.legacy_bone_joints) {
+            static const double diag_jd = std::getenv("SARX_DIAG_JOINT_DAMP") ? std::atof(std::getenv("SARX_DIAG_JOINT_DAMP")) : -1.0;
+            damp_joint_velocities(diag_jd >= 0.0 ? diag_jd : config.joint_damping);
+        }
         if (articulated_ && config.strain_damping > 0.0) {
             static const double diag_sd = std::getenv("SARX_DIAG_STRAIN_DAMP") ? std::atof(std::getenv("SARX_DIAG_STRAIN_DAMP")) : -1.0;
             const float beta = static_cast<float>(std::clamp(diag_sd >= 0.0 ? diag_sd : config.strain_damping, 0.0, 1.0));
@@ -1197,6 +1211,16 @@ void AnatomyBody::step(double dt, const AnatomyStepConfig& config) {
                         vx_[pb + c] += bx; vy_[pb + c] += by; vz_[pb + c] += bz;
                     }
                 }
+            }
+        }
+        if (articulated_) {
+            // The damping passes above redistribute velocity between
+            // neighbours; a voxel resting on the floor must not receive
+            // upward velocity from them (inelastic contact, as before).
+            for (const std::uint32_t v : dyn_voxels_) {
+                if (!ground_hit_[v]) continue;
+                const std::size_t b = static_cast<std::size_t>(v) * 8;
+                for (std::size_t p = b; p < b + 8; ++p) vy_[p] = std::min(vy_[p], 0.0f);
             }
         }
         if (articulated_ && !contact_pairs_.empty()) {
@@ -1388,6 +1412,42 @@ void AnatomyBody::rebuild_bone_clusters() {
         }
     }
 
+    if (articulated_) {
+        // Sub-resolution bones: a joint whose whole authored bone is fewer
+        // than kMinArticulatedVoxels voxels (the second rig's toes are 2 at
+        // 2.5 cm) cannot carry an articulation the lattice can resolve; its
+        // bone is welded to the bone of the nearest ancestor joint that owns
+        // one (SARX-4R2: the 2-voxel toe fought its limit against the floor
+        // and the foot never came to rest). Fracture chips are not affected:
+        // only a fragment that is a complete authored bone of its joint is.
+        constexpr std::size_t kMinArticulatedVoxels = 4;
+        std::vector<std::size_t> rest_bone(joint_names_.size(), 0), frag_size(n, 0);
+        for (std::uint32_t v = 0; v < n; ++v) {
+            const bool authored_hard = tissue_[v] == Tissue::Bone || tissue_[v] == Tissue::Marrow;
+            if (authored_hard && joints_[v][0] != kNoJoint) ++rest_bone[joints_[v][0]];
+            if (hard(v)) ++frag_size[find(v)];
+        }
+        std::vector<std::uint32_t> biggest(joint_names_.size(), kNone);
+        for (std::uint32_t v = 0; v < n; ++v) {
+            if (!hard(v) || find(v) != v || joints_[v][0] == kNoJoint) continue;
+            auto& b = biggest[joints_[v][0]];
+            if (b == kNone || frag_size[v] > frag_size[b]) b = v;
+        }
+        for (std::uint32_t v = 0; v < n; ++v) {
+            if (!hard(v) || find(v) != v) continue;
+            const std::uint16_t j = joints_[v][0];
+            if (j == kNoJoint || rest_bone[j] >= kMinArticulatedVoxels || frag_size[v] != rest_bone[j]) continue;
+            for (int p = joint_parent_[j]; p >= 0; p = joint_parent_[static_cast<std::size_t>(p)]) {
+                const std::uint32_t target = biggest[static_cast<std::size_t>(p)];
+                if (target == kNone || rest_bone[static_cast<std::size_t>(p)] < kMinArticulatedVoxels) continue;
+                if (component_of_[target] != component_of_[v]) break;
+                const std::uint32_t ra = find(v), rb = find(target);
+                if (ra != rb) parent[std::max(ra, rb)] = std::min(ra, rb);
+                break;
+            }
+        }
+    }
+
     // Preserve warm-start rotations by the cluster's lowest voxel id.
     struct Previous { std::uint32_t id; Quat4 q; bool warm; std::array<double, 9> R; Vec3 com; Vec3 rest_com; };
     std::vector<Previous> previous;
@@ -1574,6 +1634,10 @@ void AnatomyBody::rebuild_bone_clusters() {
             }
         }
     }
+    rigid_bone_.assign(n, 0u);
+    for (const auto& c : bone_clusters_)
+        if (c.voxels.size() >= 2)
+            for (const auto v : c.voxels) rigid_bone_[v] = 1u;
     bone_clusters_dirty_ = false;
 }
 

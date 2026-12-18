@@ -204,7 +204,11 @@ struct AnatomyStepConfig {
     /// Articulated bodies: fraction of the strain rate along each live bond
     /// removed per substep (axial Kelvin-Voigt damping between voxel centres;
     /// central, so linear and angular momentum are untouched).
-    double strain_damping{0.2};
+    double strain_damping{0.5};
+    /// Articulated bodies: fraction of the relative angular velocity of the
+    /// two segments of each pivot joint removed per substep (passive joint
+    /// damping; a central couple, so momentum is unchanged).
+    double joint_damping{0.1};
     // Stacking mass scaling (Macklin et al. 2014, section 5.2): while solving,
     // inverse mass is multiplied by exp(k * height above ground) so load paths
     // to the ground converge in few iterations. 0 disables.
@@ -466,7 +470,7 @@ private:
     std::size_t tear_active_bonds();
     void apply_rig(double fraction);
     void apply_grabs();
-    void collide_ground(const AnatomyStepConfig& config);
+    void collide_ground(const AnatomyStepConfig& config, bool skip_rigid_bone = false);
     void break_bond(std::size_t bond);
     void kill_voxel(std::uint32_t v);
     void mark_topology_dirty() { topology_dirty_ = true; }
@@ -632,6 +636,7 @@ private:
     struct ContactPair { std::uint32_t a, b; float nx, ny, nz; };
     std::vector<ContactPair> contact_pairs_;  // island-island contacts of this substep (articulated)
     std::vector<float> cvx_, cvy_, cvz_, ccx_, ccy_, ccz_;  // per-voxel centre velocity/position scratch
+    std::vector<std::uint8_t> rigid_bone_;  // voxel of a multi-voxel bone fragment (rigid contact)
     std::vector<float> ground_floor_;  // per-voxel contact plane this substep (bounded depenetration)
     std::vector<std::uint32_t> bone_piece_;   // authored bone piece of each hard voxel (rest lattice)
     std::vector<std::uint8_t> bond_lattice_;  // 1 = plain lattice bond (untied frames)
@@ -640,7 +645,8 @@ private:
     void rebuild_skin_sources();
     void update_skin_frames();
     void seed_cluster_frame(BoneCluster& c);
-    bool ground_contact_rigid(BoneCluster& c);
+    bool ground_contact_rigid(BoneCluster& c, double mu);
+    void damp_joint_velocities(double beta);
     void move_cluster(BoneCluster& c, const Vec3& dx, const Vec3& dtheta);
     void solve_bone_joints_rigid();
     [[nodiscard]] Vec3 limit_excess(const BoneJoint& j) const;

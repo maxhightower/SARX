@@ -148,6 +148,16 @@ int main(int argc, char** argv) {
                     const double sp = length(body.voxel_velocity(v));
                     if (sp > thr) ++hist[body.joint_names()[body.voxel_primary_joint(v)] + "/t" + std::to_string(int(body.voxel_tissue(v))) + "/c" + std::to_string(body.component_of(v))];
                 }
+                {
+                    std::uint32_t best = 0; double bs = -1;
+                    for (std::uint32_t v = 0; v < body.voxel_count(); ++v) {
+                        if (!body.voxel_alive(v)) continue;
+                        const double sp = length(body.voxel_velocity(v));
+                        if (sp > bs) { bs = sp; best = v; }
+                    }
+                    const Vec3 c = body.voxel_center(best), vv = body.voxel_velocity(best);
+                    std::printf("top v%u %s t%d c=(%.4f %.4f %.4f) v=(%.3f %.3f %.3f) ", best, body.joint_names()[body.voxel_primary_joint(best)].c_str(), int(body.voxel_tissue(best)), c.x, c.y, c.z, vv.x, vv.y, vv.z);
+                }
                 std::printf("fast f%zu s%d:", frame, sub);
                 for (auto& [k, c] : hist) std::printf(" %s=%d", k.c_str(), c);
                 std::printf("\n");
@@ -166,6 +176,17 @@ int main(int argc, char** argv) {
             ++frame;
         }
         if (std::getenv("SARX_BOND_STATS")) { std::printf("end "); body.debug_bond_stats(stdout); }
+        if (const char* q = std::getenv("SARX_VOXEL_BONDS")) {
+            const std::uint32_t qv = static_cast<std::uint32_t>(std::atoi(q));
+            std::size_t live = 0, all = 0;
+            for (std::size_t b = 0; b < body.bond_count(); ++b) {
+                if (body.bond_voxel_a(b) != qv && body.bond_voxel_b(b) != qv) continue;
+                ++all; if (body.bond_active(b)) ++live;
+                const std::uint32_t o = body.bond_voxel_a(b) == qv ? body.bond_voxel_b(b) : body.bond_voxel_a(b);
+                std::printf("bond to v%u %s t%d live=%d\n", o, body.joint_names()[body.voxel_primary_joint(o)].c_str(), int(body.voxel_tissue(o)), body.bond_active(b) ? 1 : 0);
+            }
+            std::printf("v%u bonds %zu live %zu\n", qv, all, live);
+        }
         if (out) std::fclose(out);
         // Spread: farthest live voxel from the largest island's centre.
         const auto& comps = body.components();

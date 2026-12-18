@@ -109,6 +109,69 @@ Recorded maxima and tolerances are in the test header and its output
 - Angular momentum in free flight is conserved to the PBD chord error, not exactly (see log).
 - Discrete voxel contact; no friction model for the rigid bone contact pass.
 
+### R1 follow-up made during R2 (same gates, re-run)
+
+Changing the binding (R2) exposed further settling defects in the R1 solver; all were fixed in
+the solver, none by changing a gate. Each is in the correction log (6–10).
+
+- rigid bone-floor contact had no friction: a limit correction that rotated a toe into the floor
+  came back as sideways motion every substep (video-6 never slept). Coulomb-style friction at the
+  rigid contact (`ground_friction`).
+- sub-resolution bones (a joint whose whole authored bone is < 4 voxels; the brawler's toes are 2)
+  are welded to the nearest ancestor bone; fracture chips are excluded.
+- the substep ends on a rigid contact pass, after up to 8 contact/joint rounds (3 rounds left
+  either a joint gap of 0.13–0.20 h or bone 0.25–0.38 h below the floor); the final per-voxel floor
+  pass skips rigid bone instead of re-fitting it afterwards.
+- passive joint damping (`joint_damping` 0.1: fraction of segment relative angular velocity
+  removed per substep, central couple) — without it a calf kept swinging at 3.2 J two seconds
+  after landing (S4-C at t = 2.25 s).
+
+After these: `sarx_articulation_tests` 206/206; full CTest 32/35 with only the registered three.
+
+## R2 — binding accuracy and coverage (thresholds unchanged)
+
+Changes (`src/rig_binding.cpp`); the binding reads **no animation clip**, so every S2-B clip
+(walk, idle, upper) is held out by construction:
+
+1. **Skin-restricted weights.** Each skin vertex is owned by one voxel (nearest centre within one
+   voxel size, preferring a voxel whose bone influences the vertex); a voxel that owns skin gets
+   the area-weighted mean of the authored weights of that skin. Interior voxels keep the nearest
+   visible surface point (SARX-2 rule). Mode switch `SARX_BIND_WEIGHT_MODE` (0 = SARX-2 rule,
+   2 = default) kept for ablation.
+2. **Thin-feature completion.** In a region where at least a quarter of the skin has no voxel
+   within one voxel size (the feature is thinner than the lattice), empty cells holding such skin
+   are grown outward from the body in rounds (order-independent, face-connected).
+
+| measure (S2-B, thresholds unchanged) | baseline `883c1c4` | R2 |
+|---|---|---|
+| exceedances | 22 of 412 | **12 of 412** |
+| Quaternius coverage (>= 85 %) | 80.5 % FAIL | **97.2 % pass** |
+| Quaternius pelvis / thighs / upper arms | 9 exceedances | **0** |
+| Quaternius hands (RMS <= 6.25 mm, p95 <= 12.5 mm) | RMS 7.1, p95 15.7 mm | RMS 6.8, p95 16.7 mm — **FAIL (12 checks)** |
+| brawler limb voxels > 25 % foreign-limb weight (0) | 2 FAIL | **0 pass** |
+| brawler upper/thorax max error (<= 50 mm) | 75.4 mm FAIL | **41.7 mm pass** |
+| brawler, all S2-B thresholds | 3 exceedances | **0** |
+
+Why the hands remain: the 4-influence truncation costs 0.7 % of weight on average (measured), so
+it is not the cause. One weight vector per 2.5 cm voxel has to stand in for several fingers that
+are thinner than the voxel and move independently. Fitting the weights to the evaluation clips
+would beat the gate but would also be tuning on the held-out data, so it was not done.
+
+| gate | verdict |
+|---|---|
+| R2-A held-out accuracy | PARTIAL — every threshold met except the Quaternius hands (12 checks) |
+| R2-B both rigs | PARTIAL — brawler PASS on all S2-B thresholds; Quaternius hands FAIL |
+| R2-C diagnostic error maps | PARTIAL — per-region tables and uncovered-skin-by-region report in `evidence/sarx_4r/r2/s2b_gate.txt`; no spatial heat map |
+| R2-D visible wound deformation | PENDING — video in R8 |
+
+`sarx_s2b_skin_error_gate` stays registered and failing.
+
+Side observation recorded so it is not mistaken for progress: an intermediate R2 candidate that
+also grew voxels on the Quaternius feet made `sarx_s4_B` pass, because the *ablation* fell
+(3.23 m -> 1.86 m) while the adaptive run was unchanged (2.58 -> 2.59 m). With the final rule it
+fails again (adaptive 2.58 m, ablation 3.27 m). This is input sensitivity of the S4-B comparison,
+not an adaptation result (see R5).
+
 ## Correction log
 
 Every place where a predeclared number, metric or fixture of this closeout was changed after
@@ -121,3 +184,8 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 3 | R1 | Energy bound written sign-safely; separate step config for the limit test | fixture errors (a negative reference energy made the ratio test vacuous) | — |
 | 4 | R1 | Full-body penetration check split into "handed over by the animation" (reported, must clear at 0.5 m/s) and "added by the solver" (<= 0.25 h) | the rig-driven animation itself is up to 7.9 cm (Quaternius 4.5 cm, video-6 15.9 cm) below the floor at release; the single check measured the input, not the solver | single check failed at -1.8 h .. -6.4 h on every case |
 | 5 | R1 | A placeholder check that could not fail was written and removed in the same sitting | mistake | — |
+| 6 | R1/R2 | `strain_damping` 0.2 -> 0.5 | chosen on S4-C t = 2.25 s, where 0.2 left a 1.2 m/s flutter; 1.0 overshoots (1.7 m/s); evaluated on the full suite afterwards | 0.2 run kept in this log |
+| 7 | R1/R2 | joint limit step 0.02 -> 0.1 rad/pass | 0.02 could not recover a 2-voxel toe turned ~160 deg past its limit by the floor; 1.0 pumped energy (x1.17) | both recorded |
+| 8 | R2 | `joint_damping` 0.1 added | fixed before evaluation; motivated by a sustained 3.2 J calf swing | — |
+| 9 | R2 | thin-feature growth limited to regions >= 25 % unrepresented | unrestricted growth added flapping single voxels on the Quaternius feet and broke rest checks | unrestricted run: 15 exceedances and two rest failures, kept in `evidence/sarx_4r/r2/ctest_full_first.txt` |
+| 10 | R2 | second-pass limb exclusivity removed | it dropped authored inner-thigh blend weights (p95 13.7 mm, over the limit); the > 25 % foreign-limb gate holds without it (0) | — |

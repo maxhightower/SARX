@@ -213,7 +213,7 @@ void AnatomyBody::move_cluster(BoneCluster& c, const Vec3& dx, const Vec3& dthet
     c.q = quat_from_matrix(c.R);
 }
 
-bool AnatomyBody::ground_contact_rigid(BoneCluster& c) {
+bool AnatomyBody::ground_contact_rigid(BoneCluster& c, double mu) {
     // Positional contact of one rigid fragment with the ground plane: the
     // deepest corner is brought back to the surface by the translation and
     // rotation a normal impulse at that corner gives the segment. (Lifting
@@ -254,7 +254,98 @@ bool AnatomyBody::ground_contact_rigid(BoneCluster& c) {
         any = true;
         if (deepest < 1e-4) break;
     }
+    if (any && mu > 0.0) {
+        // Friction at the contact (SARX-4R2: without it the contact turned
+        // the limit solve's rotation of a toe into the floor into sideways
+        // motion every substep, and the foot never came to rest). Removes a
+        // fraction mu of the tangential travel of the corners on the floor
+        // this substep, through the same rigid response as the normal.
+        const Vec3 centre = c.com + mul(c.R, c.seg_rest_com - c.rest_com);
+        const M3 inv_i = matmul(matmul(c.R, c.seg_inv_inertia_rest), transpose(c.R));
+        Vec3 dx{}, dtheta{};
+        std::size_t count = 0;
+        for (const auto v : c.voxels) {
+            if (kinematic_[v]) continue;
+            const std::size_t b = static_cast<std::size_t>(v) * 8;
+            for (std::size_t p = b; p < b + 8; ++p) {
+                if (py_[p] > ground_floor_[v] + 1e-4f) continue;
+                const Vec3 r = Vec3{px_[p], py_[p], pz_[p]} - centre;
+                const Vec3 slip{px_[p] - ox_[p], 0.0, pz_[p] - oz_[p]};
+                for (const Vec3 t : {Vec3{1, 0, 0}, Vec3{0, 0, 1}}) {
+                    const double d = dot(slip, t);
+                    if (std::fabs(d) < 1e-9) continue;
+                    const Vec3 rt = cross(r, t);
+                    const Vec3 irt = mul(inv_i, rt);
+                    const double w = c.seg_inv_mass + dot(rt, irt);
+                    if (w <= 0.0) continue;
+                    const double lambda = -mu * d / w;
+                    dx += t * (lambda * c.seg_inv_mass);
+                    dtheta += irt * lambda;
+                }
+                ++count;
+            }
+        }
+        if (count > 0) {
+            const double inv = 1.0 / static_cast<double>(count);
+            move_cluster(c, dx * inv, dtheta * inv);
+        }
+    }
     return any;
+}
+
+void AnatomyBody::damp_joint_velocities(double beta) {
+    if (beta <= 0.0) return;
+    auto centre_of = [&](const BoneCluster& c) { return c.com + mul(c.R, c.seg_rest_com - c.rest_com); };
+    // Angular velocity of a fragment from its bone corners (rigid body fit).
+    auto omega_of = [&](const BoneCluster& c) {
+        Vec3 cv{}, cx{};
+        double m = 0.0;
+        for (const auto v : c.voxels) {
+            const double mv = 1.0 / voxel_inv_mass_[v];
+            const std::size_t b = static_cast<std::size_t>(v) * 8;
+            for (std::size_t p = b; p < b + 8; ++p) {
+                cv += Vec3{vx_[p], vy_[p], vz_[p]} * (mv / 8.0);
+                cx += Vec3{px_[p], py_[p], pz_[p]} * (mv / 8.0);
+            }
+            m += mv;
+        }
+        cv = cv / m; cx = cx / m;
+        Vec3 L{};
+        for (const auto v : c.voxels) {
+            const double mv = 1.0 / voxel_inv_mass_[v] / 8.0;
+            const std::size_t b = static_cast<std::size_t>(v) * 8;
+            for (std::size_t p = b; p < b + 8; ++p)
+                L += cross(Vec3{px_[p], py_[p], pz_[p]} - cx, Vec3{vx_[p], vy_[p], vz_[p]} - cv) * mv;
+        }
+        return mul(matmul(matmul(c.R, c.inv_inertia_rest), transpose(c.R)), L);
+    };
+    auto spin = [&](const BoneCluster& c, const Vec3& dw) {
+        const Vec3 o = centre_of(c);
+        auto apply = [&](std::uint32_t v, double w) {
+            const std::size_t b = static_cast<std::size_t>(v) * 8;
+            for (std::size_t p = b; p < b + 8; ++p) {
+                const Vec3 dv = cross(dw, Vec3{px_[p], py_[p], pz_[p]} - o) * w;
+                vx_[p] += static_cast<float>(dv.x); vy_[p] += static_cast<float>(dv.y); vz_[p] += static_cast<float>(dv.z);
+            }
+        };
+        for (const auto v : c.voxels) if (!kinematic_[v]) apply(v, 1.0);
+        for (const auto& f : c.followers) if (!kinematic_[f.first]) apply(f.first, f.second);
+    };
+    for (const auto& j : bone_joints_) {
+        if (!j.pivot) continue;
+        BoneCluster& A = bone_clusters_[j.a];
+        BoneCluster& B = bone_clusters_[j.b];
+        if (A.kinematic || A.pinned || B.kinematic || B.pinned || A.voxels.size() < 2 || B.voxels.size() < 2) continue;
+        const Vec3 rel = omega_of(B) - omega_of(A);
+        const M3 ia = matmul(matmul(A.R, A.seg_inv_inertia_rest), transpose(A.R));
+        const M3 ib = matmul(matmul(B.R, B.seg_inv_inertia_rest), transpose(B.R));
+        M3 sum, sinv;
+        for (int i = 0; i < 9; ++i) sum[static_cast<std::size_t>(i)] = ia[static_cast<std::size_t>(i)] + ib[static_cast<std::size_t>(i)];
+        if (!invert(sum, sinv)) continue;
+        const Vec3 tau = mul(sinv, rel * beta);
+        spin(A, mul(ia, tau));
+        spin(B, mul(ib, tau) * -1.0);
+    }
 }
 
 void AnatomyBody::solve_bone_joints_rigid() {

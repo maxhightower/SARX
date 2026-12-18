@@ -202,6 +202,7 @@ struct BindingReport {
     // Occupied cells not face-connected to the main body, removed at bind.
     std::size_t dropped_fragments{};
     std::size_t dropped_fragment_voxels{};
+    std::size_t thin_feature_voxels{0};   // cells added so that thin skin (fingers) is represented
     // Rest-pose consistency: max |LBS_rest(v) - rest(v)| over voxels.
     double rest_pose_error{};
     // Skeleton audit.
