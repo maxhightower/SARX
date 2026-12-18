@@ -70,14 +70,58 @@
     },
     "R6": {
       "verdict": "PASS",
-      "test": "sarx_recovery_tests 53/53",
+      "test": "sarx_recovery_tests 59/59 (53 at R6 + 6 sleep/wake checks added in R7)",
       "cases": "prone+supine x 2 rigs, injured, lost forearm: recover; severed leg: stays down with reason",
       "limits": "kinematic plan gated by static torque; arms not used; squat 0.11-0.16 m; no one-legged get-up",
       "visual": "PENDING_USER_REVIEW",
       "evidence": "evidence/sarx_4r/r6"
     },
     "R7": {
-      "verdict": "NOT_STARTED"
+      "verdict": "PARTIAL",
+      "targets_core_p50_ms": {
+        "intact": {
+          "target": "<0.2",
+          "measured_1_10_50": [
+            0.697,
+            0.621,
+            0.624
+          ],
+          "result": "FAIL"
+        },
+        "wounded": {
+          "target": "<2",
+          "measured_1_10_50": [
+            4.787,
+            4.994,
+            4.73
+          ],
+          "result": "FAIL"
+        },
+        "dynamic": {
+          "target": "<8",
+          "measured_1_10_50": [
+            89.5,
+            114.2,
+            101.7
+          ],
+          "result": "FAIL"
+        },
+        "sleeping": {
+          "target": "<0.1",
+          "measured_1_10_50": [
+            0.015,
+            0.015,
+            0.015
+          ],
+          "result": "PASS (p50-p99; max 0.137 at 50 actors)"
+        }
+      },
+      "before_after_harness_p50": "intact -31..-49 %, wounded -6..-15 %, sleeping -95 %, dynamic within spread",
+      "sleep_fast_path": "PASS: digest unchanged while asleep; damage and impulse wake; tests in sarx_recovery_tests",
+      "bug_fixed": "damage on a passive body now aimed at measured joint frames (correction log 17)",
+      "not_done": "dynamic move_cluster restructuring; corner-free skinning for intact",
+      "method": "3 interleaved trials; 1/10/50 actors; p50/p95/p99/max; tools/sarx_runtime_bench.cpp",
+      "evidence": "evidence/sarx_4r/r7"
     },
     "R8": {
       "verdict": "NOT_STARTED"

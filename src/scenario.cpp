@@ -178,6 +178,15 @@ void Scenario::advance() {
         if (const Json* dmg = e.body.find("damage")) {
             const bool passive = controller_->status().mode == ControlMode::Falling || controller_->status().mode == ControlMode::Down;
             if (!passive) last_pose_ = controller_->motor().joint_transforms();
+            else if (runtime_->body().rig_released()) {
+                // SARX-4R7 fix: a passive body is targeted where it lies (each
+                // joint's measured bone frame; a joint without one keeps the
+                // frame it had when the body was let go).
+                for (std::size_t j = 0; j < last_pose_.size(); ++j) {
+                    JointTransform t;
+                    if (runtime_->measured_joint_transform(static_cast<std::uint16_t>(j), t)) last_pose_[j] = t;
+                }
+            }
             damage_results_.push_back(runtime_->apply_damage(make_damage(*dmg, *bound_, last_pose_)));
             if (label.empty()) label = "damage:" + dmg->at("type").as_string();
         }

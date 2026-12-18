@@ -265,7 +265,8 @@ void AnatomicalRuntime::step(double dt) {
     }
     pose_prev_ = pose_target_;
     if (body_.topology_revision() != seen_topology_revision_) sync_topology(0, {});
-    refresh_islands_kinematics();
+    // Sleeping body: nothing moved, island kinematics are unchanged (SARX-4R7).
+    if (!body_.last_step_slept()) refresh_islands_kinematics();
 }
 
 // ---------------------------------------------------------------------------
@@ -687,10 +688,11 @@ void AnatomicalRuntime::refresh_islands_kinematics() {
         if (id == kNoAnatomyIsland || !body_.voxel_alive(v)) continue;
         auto& island = islands_[static_cast<std::size_t>(slot[id])];
         const double m = body_.voxel_mass(v);
-        const Vec3 c = body_.voxel_center(v);
+        Vec3 c, vel;
+        body_.voxel_center_velocity(v, c, vel);
         island.mass += m;
         island.center_of_mass += c * m;
-        island.linear_momentum += body_.voxel_velocity(v) * m;
+        island.linear_momentum += vel * m;
         island.bounds_min = {std::min(island.bounds_min.x, c.x), std::min(island.bounds_min.y, c.y), std::min(island.bounds_min.z, c.z)};
         island.bounds_max = {std::max(island.bounds_max.x, c.x), std::max(island.bounds_max.y, c.y), std::max(island.bounds_max.z, c.z)};
     }

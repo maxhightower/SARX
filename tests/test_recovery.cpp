@@ -102,9 +102,47 @@ void run(const std::string& file, bool expect_recover, const std::string& expect
     }
 }
 
+// SARX-4R7: true sleep fast path and wake.
+void sleep_and_wake() {
+    const std::string doc = R"({"name":"sleep_wake","schema":"../assets/anatomy/quaternius_humanoid.json","duration":60,"fps":60,"seed":0,
+        "controller":{"predictive":false,"recover":false},"events":[{"t":0.2,"knockdown":{"velocity":[0,0,2.5]}}]})";
+    Scenario sc(Json::parse(doc), sarx_test::root() + "/scenarios");
+    while (sc.frames().size() < 30) sc.advance();  // past the knock-down
+    check(sc.runtime().body().rig_released() && sc.runtime().body().dynamic_voxel_count() > 0, "R7 sleep: the knocked-down body is simulated");
+    int guard = 0;
+    while (sc.runtime().body().dynamic_voxel_count() > 0 && guard++ < 60 * 30) sc.advance();
+    sc.advance();
+    check(sc.runtime().body().last_step_slept(), "R7 sleep: a settled body takes the sleep fast path");
+    const auto digest = sc.runtime().state_digest();
+    for (int i = 0; i < 30; ++i) sc.advance();
+    check(sc.runtime().body().last_step_slept() && sc.runtime().state_digest() == digest, "R7 sleep: 30 sleeping frames leave the state unchanged");
+    // Wake by damage.
+    std::vector<JointTransform> lying = sc.controller().motor().joint_transforms();
+    for (std::size_t j = 0; j < lying.size(); ++j) {
+        JointTransform t;
+        if (sc.runtime().measured_joint_transform(static_cast<std::uint16_t>(j), t)) lying[j] = t;
+    }
+    AnatomyDamage d = Scenario::make_damage(Json::parse(R"({"type":"crush","articulation":"left_knee","along":-0.5,"radius":0.07,"energy":300})"), sc.bound(), lying);
+    (void)sc.runtime().apply_damage(d);
+    sc.runtime().step(sc.dt());
+    check(!sc.runtime().body().last_step_slept() && sc.runtime().body().dynamic_voxel_count() > 0, "R7 sleep: damage wakes the body");
+    // Sleep again, then wake by an impulse.
+    guard = 0;
+    while (sc.runtime().body().dynamic_voxel_count() > 0 && guard++ < 60 * 30) sc.runtime().step(sc.dt());
+    sc.runtime().step(sc.dt());
+    check(sc.runtime().body().last_step_slept(), "R7 sleep: sleeps again after the damage settles");
+    AnatomyBody& body = sc.runtime().body_mut();
+    std::uint32_t any = 0;
+    while (any < body.voxel_count() && !body.voxel_alive(any)) ++any;
+    body.apply_voxel_impulse(any, Vec3{0, 0.5, 0});
+    sc.runtime().step(sc.dt());
+    check(!body.last_step_slept() && body.dynamic_voxel_count() > 0, "R7 sleep: an impulse wakes the body");
+}
+
 } // namespace
 
 int main() {
+    sleep_and_wake();
     run("r6_q_getup_prone", true);
     run("r6_q_getup_supine", true);
     run("r6_b_getup_prone", true);

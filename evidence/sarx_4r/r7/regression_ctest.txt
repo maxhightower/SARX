@@ -1,0 +1,26 @@
+      Start 19: sarx_s4_P
+ 3/11 Test #10: sarx_recovery_tests ..............   Passed  116.61 sec
+      Start 16: sarx_s4_F
+ 4/11 Test #19: sarx_s4_P ........................   Passed   85.03 sec
+      Start 12: sarx_s4_B
+ 5/11 Test #12: sarx_s4_B ........................   Passed   55.93 sec
+      Start 18: sarx_s4_H
+ 6/11 Test #18: sarx_s4_H ........................   Passed   26.48 sec
+      Start 13: sarx_s4_C
+ 7/11 Test #13: sarx_s4_C ........................   Passed   17.62 sec
+      Start 15: sarx_s4_E
+ 8/11 Test #15: sarx_s4_E ........................   Passed    2.73 sec
+      Start 14: sarx_s4_D
+ 9/11 Test #14: sarx_s4_D ........................   Passed    1.82 sec
+      Start 11: sarx_s4_A
+10/11 Test #11: sarx_s4_A ........................   Passed    0.58 sec
+11/11 Test #16: sarx_s4_F ........................   Passed  309.44 sec
+
+91% tests passed, 1 tests failed out of 11
+
+Total Test time (real) = 483.98 sec
+
+The following tests FAILED:
+	 17 - sarx_s4_G (Failed)
+Errors while running CTest
+sarx_articulation_tests: Passed (rerun alone, 128.9 s)

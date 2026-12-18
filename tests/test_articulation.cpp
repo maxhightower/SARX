@@ -370,9 +370,18 @@ void fall_case(const std::string& label, const Json& doc) {
         rigid = std::max(rigid, body.bone_shape_error());
     });
     std::size_t islands_at_release = 0, bonds_at_release = 0, joints_at_release = 0;
+    // Damage commands after release (e.g. video-6's sever of the lying leg)
+    // are inputs, not solver behaviour: what they part and split is
+    // subtracted from the tear / ejection counts (correction log 17).
+    std::size_t damage_seen = 0, damage_islands = 0, damage_bonds = 0;
     while (!sc.done()) {
         const bool was = body.rig_released();
         sc.advance();
+        for (; damage_seen < sc.damage_results().size(); ++damage_seen)
+            if (was) {
+                damage_islands += sc.damage_results()[damage_seen].islands_created;
+                damage_bonds += sc.damage_results()[damage_seen].bonds_parted;
+            }
         if (body.rig_released()) time_since += frame_dt;
         if (!was && body.rig_released()) {
             islands_at_release = body.components().size();
@@ -389,8 +398,11 @@ void fall_case(const std::string& label, const Json& doc) {
     check(lowest_after >= -kPenetration * h, label + ": ground penetration within tolerance once the handed-over depth has cleared (" + std::to_string(lowest_after / h) + " h after " + std::to_string(clear_time) + " s)");
     check(gap <= 0.5 * h, label + ": no major joint separation (" + std::to_string(gap / h) + " h)");
     check(rigid <= 0.25 * h, label + ": bone stays rigid (" + std::to_string(rigid / h) + " h)");
-    check(body.components().size() == islands_at_release, label + ": nothing is ejected after release");
-    check(bonds_at_release - body.stats().live_bonds <= bonds_at_release / 200, label + ": at most 0.5% of bonds tear in the fall (" + std::to_string(bonds_at_release - body.stats().live_bonds) + ")");
+    if (damage_islands + damage_bonds > 0)
+        std::printf("%s: after release, damage commands split %zu island(s) and parted %zu bond(s)\n", label.c_str(), damage_islands, damage_bonds);
+    check(body.components().size() == islands_at_release + damage_islands, label + ": nothing is ejected after release (beyond what damage commands split off)");
+    const std::size_t solver_tears = bonds_at_release - body.stats().live_bonds - std::min(damage_bonds, bonds_at_release - body.stats().live_bonds);
+    check(solver_tears <= bonds_at_release / 200, label + ": at most 0.5% of bonds tear in the fall (" + std::to_string(solver_tears) + " not parted by a damage command)");
     check(body.bone_joint_count() == joints_at_release, label + ": every intact articulation survives the fall");
     // Settled shape: lying down, not standing, not a puddle.
     const auto& comps = body.components();

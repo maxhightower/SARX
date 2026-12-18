@@ -493,7 +493,8 @@ void AnatomyBody::set_pose(const std::vector<JointTransform>& joints) {
 }
 
 void AnatomyBody::compute_rig_targets() {
-    for (std::size_t v = 0; v < tissue_.size(); ++v) {
+    const std::function<void(std::size_t, std::size_t)> job = [&](std::size_t b, std::size_t e) {
+    for (std::size_t v = b; v < e; ++v) {
         if (!rig_enabled_[v]) continue;
         const Vec3 rest{rest_cx_[v], rest_cy_[v], rest_cz_[v]};
         Vec3 t{};
@@ -509,6 +510,9 @@ void AnatomyBody::compute_rig_targets() {
         target_y_[v] = static_cast<float>(t.y);
         target_z_[v] = static_cast<float>(t.z);
     }
+    };
+    if (rig_released_) return;  // nothing is rig-enabled
+    shared_pool(pool_threads_).run(tissue_.size(), job);
 }
 
 void AnatomyBody::snap_to_pose() {
@@ -632,6 +636,18 @@ double AnatomyBody::largest_component_max_speed() {
     return top;
 }
 
+void AnatomyBody::voxel_center_velocity(std::uint32_t v, Vec3& center, Vec3& velocity) const {
+    const std::size_t b = static_cast<std::size_t>(v) * 8;
+    // Double accumulation in corner order: bit-identical to voxel_center / voxel_velocity.
+    double cx = 0, cy = 0, cz = 0, ux = 0, uy = 0, uz = 0;
+    for (std::size_t p = b; p < b + 8; ++p) {
+        cx += px_[p]; cy += py_[p]; cz += pz_[p];
+        ux += vx_[p]; uy += vy_[p]; uz += vz_[p];
+    }
+    center = {cx / 8.0, cy / 8.0, cz / 8.0};
+    velocity = {ux / 8.0, uy / 8.0, uz / 8.0};
+}
+
 void AnatomyBody::set_sim_mode(AnatomySimMode mode) {
     mode_ = mode;
     if (mode == AnatomySimMode::Dynamic) {
@@ -733,27 +749,36 @@ void AnatomyBody::drive_kinematic(double dt) {
         bw = static_cast<float>(1.0 - u * u * (3.0 - 2.0 * u));
     }
     const bool blending = bw > 0.0f && blend_ox_.size() == px_.size();
-    for (std::size_t v = 0; v < tissue_.size(); ++v) {
-        if (!alive_[v] || kinematic_[v] != 1) continue;
-        const auto& m = target_m_[v];
-        const std::size_t base = v * 8;
-        for (int c = 0; c < 8; ++c) {
-            const float ox = (c & 1) ? r_ : -r_;
-            const float oy = (c & 2) ? r_ : -r_;
-            const float oz = (c & 4) ? r_ : -r_;
-            const std::size_t p = base + static_cast<std::size_t>(c);
-            float nx = target_x_[v] + m[0] * ox + m[3] * oy + m[6] * oz;
-            float ny = target_y_[v] + m[1] * ox + m[4] * oy + m[7] * oz;
-            float nz = target_z_[v] + m[2] * ox + m[5] * oy + m[8] * oz;
-            if (blending) { nx += bw * blend_ox_[p]; ny += bw * blend_oy_[p]; nz += bw * blend_oz_[p]; }
-            vx_[p] = (nx - px_[p]) * inv;
-            vy_[p] = (ny - py_[p]) * inv;
-            vz_[p] = (nz - pz_[p]) * inv;
-            px_[p] = ox_[p] = nx;
-            py_[p] = oy_[p] = ny;
-            pz_[p] = oz_[p] = nz;
+    // SARX-4R7: per voxel, the three scaled frame columns are formed once and
+    // the eight corners are sums of them; voxels are independent, so the loop
+    // runs on the shared pool (deterministic: disjoint writes).
+    const float r = r_;
+    const std::function<void(std::size_t, std::size_t)> job = [&](std::size_t b, std::size_t e) {
+        for (std::size_t v = b; v < e; ++v) {
+            if (!alive_[v] || kinematic_[v] != 1) continue;
+            const auto& m = target_m_[v];
+            const float ax = m[0] * r, ay = m[1] * r, az = m[2] * r;
+            const float bx = m[3] * r, by = m[4] * r, bz = m[5] * r;
+            const float cx = m[6] * r, cy = m[7] * r, cz = m[8] * r;
+            const float tx = target_x_[v], ty = target_y_[v], tz = target_z_[v];
+            const std::size_t base = v * 8;
+            for (int c = 0; c < 8; ++c) {
+                const float sa = (c & 1) ? 1.0f : -1.0f, sb = (c & 2) ? 1.0f : -1.0f, sc = (c & 4) ? 1.0f : -1.0f;
+                const std::size_t p = base + static_cast<std::size_t>(c);
+                float nx = tx + sa * ax + sb * bx + sc * cx;
+                float ny = ty + sa * ay + sb * by + sc * cy;
+                float nz = tz + sa * az + sb * bz + sc * cz;
+                if (blending) { nx += bw * blend_ox_[p]; ny += bw * blend_oy_[p]; nz += bw * blend_oz_[p]; }
+                vx_[p] = (nx - px_[p]) * inv;
+                vy_[p] = (ny - py_[p]) * inv;
+                vz_[p] = (nz - pz_[p]) * inv;
+                px_[p] = ox_[p] = nx;
+                py_[p] = oy_[p] = ny;
+                pz_[p] = oz_[p] = nz;
+            }
         }
-    }
+    };
+    shared_pool(pool_threads_).run(tissue_.size(), job);
 }
 
 void AnatomyBody::apply_rig(double fraction) {
@@ -828,6 +853,16 @@ void AnatomyBody::compact_active() {
     dyn_voxels_.clear();
     for (std::uint32_t v = 0; v < tissue_.size(); ++v)
         if (alive_[v] && !kinematic_[v]) dyn_voxels_.push_back(v);
+    // A bond is active in the solver only if one end is not kinematic; with
+    // no simulated voxel at all the bond lists are empty (SARX-4R7).
+    if (dyn_voxels_.empty()) {
+        bool any_unkinematic = false;
+        for (std::uint32_t v = 0; v < tissue_.size() && !any_unkinematic; ++v) any_unkinematic = !kinematic_[v];
+        if (!any_unkinematic) {
+            for (auto& list : dyn_bonds_) list.clear();
+            return;
+        }
+    }
     for (int axis = 0; axis < 3; ++axis) {
         auto& list = dyn_bonds_[static_cast<std::size_t>(axis)];
         list.clear();
@@ -1074,6 +1109,16 @@ void AnatomyBody::step(double dt, const AnatomyStepConfig& config) {
         throw std::invalid_argument("invalid anatomy step");
     if (topology_dirty_) rebuild_components();
     recent_tears_.clear();
+    pool_threads_ = config.threads;
+    // SARX-4R7 sleep fast path: when every live voxel sleeps there is nothing
+    // to integrate, drive or solve. Waking goes through activate_sphere
+    // (damage, impulses) or reacquire_rig, which change residency first.
+    {
+        bool all_asleep = blend_left_ <= 0.0;
+        for (std::size_t v = 0; v < tissue_.size() && all_asleep; ++v) all_asleep = !alive_[v] || kinematic_[v] == 2;
+        last_step_slept_ = all_asleep;
+        if (all_asleep) return;
+    }
     drive_kinematic(dt);
     compact_active();
 
@@ -1812,12 +1857,15 @@ void AnatomyBody::solve_bone_clusters(float stiffness) {
         c.kinematic = !any_dynamic;
         c.pinned = any_dynamic && any_driven;
         c.grounded = false;
-        for (const auto v : c.voxels) {
-            const std::size_t b = static_cast<std::size_t>(v) * 8;
-            for (std::size_t p = b; p < b + 8 && !c.grounded; ++p)
-                c.grounded = py_[p] <= ground_height_ + r_;
-            if (c.grounded) break;
-        }
+        // Only a simulated fragment uses ground contact (SARX-4R7: skipping
+        // the corner scan for animated fragments saves ~13% of an intact step).
+        if (any_dynamic)
+            for (const auto v : c.voxels) {
+                const std::size_t b = static_cast<std::size_t>(v) * 8;
+                for (std::size_t p = b; p < b + 8 && !c.grounded; ++p)
+                    c.grounded = py_[p] <= ground_height_ + r_;
+                if (c.grounded) break;
+            }
         if (!any_dynamic || c.voxels.size() < 2) {
             if (!c.voxels.empty()) {
                 // An animated fragment is an immovable anchor for the bone

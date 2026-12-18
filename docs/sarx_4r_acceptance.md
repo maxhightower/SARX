@@ -332,7 +332,7 @@ The sequence is fall → settle → assess → plan → recover.
 
 **Rise** (1.4 s): feet fixed and kept level; the root goes up to standing height, then control hands over to Stand.
 
-### Results (`evidence/sarx_4r/r6/recovery_tests.txt`, `sarx_recovery_tests` 53/53)
+### Results (`evidence/sarx_4r/r6/recovery_tests.txt`, `sarx_recovery_tests` 59/59 after R7 (53/53 at R6))
 | scenario | outcome | max voxel move / frame (≤ 0.10) | lowest driven voxel (≥ −0.02) |
 |---|---|---|---|
 | Quaternius prone | recovers, squat 0.16 m, 40 % budget | 0.037 m | −0.006 m |
@@ -352,6 +352,69 @@ Every recovery keeps standing ≥ 2 s at ≥ 95 % height (R6-D). Wound voxels st
 * One-legged get-up is not attempted.
 
 **Effect on an existing fixture:** the solver test `video6` needs the body to fall. It now runs with the pre-4R controller (prediction, recovery and the heel bound off), which is the controller that produced that fall, so the solver gate is unchanged. A new check records that the current controller does **not** fall there: it stops after the injury and balances on one leg after the sever. See correction log 15.
+
+## R7 — profiling and CPU cost
+
+**Verdict: PARTIAL.** Sleeping meets its stretch target. Intact, wounded and fully dynamic do not.
+
+### Method (`tools/sarx_runtime_bench.cpp`, target `sarx_runtime_bench`)
+* Quaternius at 2.5 cm (5484 voxels), 60 Hz, shared worker pool, this 4-core container. Nothing else ran during a measurement.
+* Four states, each prepared by an ordinary scenario before timing starts:
+  * intact = walking, all voxels rig-driven;
+  * wounded = walking after a 500 J knee crush (a simulated wound region);
+  * dynamic = fully released, falling articulated body;
+  * sleeping = released body at rest, every voxel asleep.
+* Actor counts 1 / 10 / 50 (independent bodies stepped one after another). Three trials, interleaved: the order of (state, count) is rotated per trial.
+* Reported per actor-step and per frame (all actors): p50 / p95 / p99 / max.
+* **Core** timing (default) = `AdaptiveController::update` + `AnatomicalRuntime::step`, the per-frame cost a consumer pays.
+  **Harness** timing (`--harness`) = `Scenario::advance`, which also records the per-frame test row. The pre-R7 baseline was measured in harness mode, so the before/after comparison below uses harness mode on both sides.
+* Prediction (R5) and recovery (R6) are off in the bench scenarios. The R5 evaluator costs seconds per decision and is a research tool (R5 section).
+
+### Changes (ADR-5)
+* True sleep fast path: when every live voxel is asleep and no re-acquisition blend is running, `AnatomyBody::step` returns at once and the runtime skips its island refresh. Waking only happens through residency changes (`activate_sphere` from damage or impulses, `reacquire_rig`).
+* Rig-driven voxels: the kinematic drive and the rig-target computation run on the shared pool (disjoint writes, so results are deterministic); corners are formed from three scaled frame columns.
+* The grounded scan of bone clusters runs only when a cluster is dynamic; an all-kinematic body skips the active-bond rebuild.
+* Island kinematics are computed in one fused pass (`voxel_center_velocity`, same arithmetic, bit-identical digests).
+
+### Results, core timing (`evidence/sarx_4r/r7/after_core.tsv`), ms per actor-step
+| state | actors | p50 | p95 | p99 | max | stretch target | verdict |
+|---|---|---|---|---|---|---|---|
+| intact | 1 / 10 / 50 | 0.697 / 0.621 / 0.624 | 1.004 / 0.974 / 0.831 | 1.377 / 1.670 / 1.134 | 1.792 / 3.833 / 3.259 | < 0.2 | FAIL |
+| wounded | 1 / 10 / 50 | 4.787 / 4.994 / 4.730 | 5.876 / 6.167 / 6.305 | 6.448 / 7.310 / 7.409 | 6.597 / 13.397 / 13.527 | < 2 | FAIL |
+| dynamic | 1 / 10 / 50 | 89.5 / 114.2 / 101.7 | 132.0 / 164.6 / 155.3 | 148.9 / 199.0 / 177.3 | 154.7 / 202.8 / 205.8 | < 8 | FAIL |
+| sleeping | 1 / 10 / 50 | 0.015 / 0.015 / 0.015 | 0.020 / 0.026 / 0.024 | 0.039 / 0.035 / 0.045 | 0.079 / 0.123 / 0.137 | < 0.1 | PASS (p50–p99; the max exceeds 0.1 at 10 and 50 actors) |
+
+Whole frame at 50 actors (p50): intact 31.6 ms, wounded 241 ms, dynamic 5.5 s, sleeping 0.80 ms.
+
+### Before / after, harness timing (`baseline_harness.tsv` at 2d1f921, `after_harness.tsv`), p50 ms per actor-step
+| state | actors | before p50 | after p50 | change | before p99 | after p99 |
+|---|---|---|---|---|---|---|
+| intact | 1 | 1.154 | 0.619 | -46 % | 1.983 | 0.906 |
+| intact | 10 | 1.194 | 0.610 | -49 % | 1.976 | 0.904 |
+| intact | 50 | 0.956 | 0.661 | -31 % | 1.530 | 1.516 |
+| wounded | 1 | 5.075 | 4.767 | -6 % | 9.598 | 15.059 |
+| wounded | 10 | 5.803 | 4.998 | -14 % | 9.872 | 12.098 |
+| wounded | 50 | 5.734 | 4.870 | -15 % | 9.635 | 7.466 |
+| dynamic | 1 | 92.263 | 94.514 | +2 % | 203.619 | 204.858 |
+| dynamic | 10 | 124.056 | 113.968 | -8 % | 219.346 | 190.978 |
+| dynamic | 50 | 113.163 | 97.315 | -14 % | 222.391 | 188.838 |
+| sleeping | 1 | 0.405 | 0.020 | -95 % | 0.746 | 0.070 |
+| sleeping | 10 | 0.417 | 0.020 | -95 % | 0.706 | 0.061 |
+| sleeping | 50 | 0.510 | 0.021 | -96 % | 0.668 | 0.074 |
+
+p50 change: intact −31 to −49 %, wounded −6 to −15 %, sleeping −95 %. The dynamic rows (−14 to +2 %) are within the spread between trials of the same build (the baseline itself ranges 92–124 ms), and no dynamic-path change was made, so no dynamic improvement is claimed. Wounded p99 is worse at 1 and 10 actors (9.6 → 15.1 ms, 9.9 → 12.1 ms) and better at 50; with 120 / 1200 samples the 1-actor p99 is set by about one frame, so this is reported, not explained.
+
+### Where the time goes, and what was not done
+* Fully dynamic: dominated by `move_cluster` inside the rigid joint loop (`solve_bone_joints_rigid`), which moves every follower voxel at every joint iteration. Restructuring it (segment frames only during iteration, one write-back) is the next step. It is not done here, and the joints-on solver was not weakened to save time.
+* Wounded: the VGS/PBD solve of the wound region at full substeps.
+* Intact: still touches every voxel every frame (8 corners each). Getting under 0.2 ms needs a skinning path that does not materialise per-voxel corners, which is a larger change than this closeout allows.
+
+### Sleep and wake correctness (`sarx_recovery_tests`, `sleep_and_wake`)
+* After the knockdown settles, the body sleeps, the fast path is taken, and the state digest is unchanged over 30 frames.
+* Damage aimed at the lying body wakes it; it sleeps again; an impulse wakes it again.
+
+### Bug fixed on the way (predates the closeout)
+Damage applied to a released (passive) body was aimed using the skeletal pose from the moment of release, so on a body that had since fallen it could miss. `Scenario` now aims it at each joint's measured bone frame. This changed the `video6` articulation fixture: the scripted sever now lands on the fallen brawler and splits it (2 islands, 134 bonds parted by the damage command). The fixture's solver checks (no solver tears, no ejected islands) now subtract what the damage commands themselves did, and print both numbers. See correction log 17.
 
 ## Correction log
 
@@ -376,3 +439,4 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 14 | R5 | new test group `sarx_s4_P` | added; supersedes nothing | — |
 | 15 | R6 | `video6` articulated-fall fixture runs with the pre-4R controller (`predictive:false, heel_margin:-1, recover:false`) | R4/R5 controller no longer falls there; the solver gate needs the fall; the new non-falling behaviour is its own check | the fixture's scenario file is unchanged |
 | 16 | R6 | ground fit at re-acquisition | the first evaluation failed R6-C (2.3–3.1 cm under ground during the re-acquisition blend); fixed in code (blend rebased on the ground-fitted pose); gate unchanged | first-run numbers in this entry |
+| 17 | R7 | `video6` solver checks subtract islands and parted bonds caused by damage commands issued after release | the passive-damage aiming fix (R7) makes the scripted sever land on the fallen body; it was missing before; solver-caused tears and ejections are still required to be 0 | damage effects printed by the test (2 islands, 134 bonds); solver tears 0 |

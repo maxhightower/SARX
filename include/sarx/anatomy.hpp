@@ -365,6 +365,8 @@ public:
     [[nodiscard]] int joint_parent(std::size_t j) const { return j < joint_parent_.size() ? joint_parent_[j] : -1; }
     [[nodiscard]] Vec3 joint_rest_position(std::size_t j) const { return j < joint_rest_.size() ? joint_rest_[j] : Vec3{}; }
     [[nodiscard]] double reacquire_blend_remaining() const { return blend_left_; }
+    // True when the last step() took the sleep fast path (every live voxel asleep).
+    [[nodiscard]] bool last_step_slept() const { return last_step_slept_; }
 
     // ---- residency ------------------------------------------------------
     void set_sim_mode(AnatomySimMode mode);
@@ -436,6 +438,8 @@ public:
     [[nodiscard]] std::uint16_t voxel_primary_joint(std::uint32_t v) const;
     [[nodiscard]] double voxel_mass(std::uint32_t v) const { return 1.0 / voxel_inv_mass_[v]; }
     [[nodiscard]] bool voxel_rig_enabled(std::uint32_t v) const { return rig_enabled_[v] != 0; }
+    // Centre and mean corner velocity in one pass (same values as voxel_center / voxel_velocity).
+    void voxel_center_velocity(std::uint32_t v, Vec3& center, Vec3& velocity) const;
     [[nodiscard]] Vec3 voxel_target(std::uint32_t v) const { return {target_x_[v], target_y_[v], target_z_[v]}; }
     // Incremented whenever a bond parts or a voxel dies.
     [[nodiscard]] std::uint64_t topology_revision() const { return topology_revision_; }
@@ -557,6 +561,8 @@ private:
     std::vector<std::uint8_t> rig_at_release_, kinematic_at_release_;
     std::vector<float> blend_ox_, blend_oy_, blend_oz_;  // per particle, decaying offset after reacquire_rig
     double blend_left_{0.0}, blend_total_{0.0};
+    unsigned pool_threads_{0};
+    bool last_step_slept_{false};
 
     std::vector<AnatomyGrab> grabs_;
 
