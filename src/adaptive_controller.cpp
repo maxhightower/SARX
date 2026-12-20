@@ -182,7 +182,7 @@ double AdaptiveController::plan_stride(int chain, std::string* why, double* stif
     for (const double scale : config_.stride_scales) {
         const double stride = scale * config_.step_length;
         for (const double k : {1.0, 0.5, 0.0}) {
-            double worst = 0.0;
+            double worst = 0.0, ik_error = 0.0;
             bool solved = true;
             for (const double f : {-0.3 * stride, 0.0, 0.5 * stride}) {
                 MotorRoot root;
@@ -194,13 +194,24 @@ double AdaptiveController::plan_stride(int chain, std::string* why, double* stif
                 const auto ik = motor_.solve_ik(chain, foot, root, a, true, {48, config_.leg_ik.tolerance, config_.leg_ik.damping, config_.leg_ik.max_step},
                                                 {twist_dof(chain)});
                 solved = solved && ik.converged;
+                if (!ik.converged) ik_error = std::max(ik_error, ik.error);
                 worst = std::max(worst, motor_.static_utilisation(chain, a, root, {{chain, foot, 1.0}}, &limiting));
             }
             if (solved && worst <= 1.0 / config_.commit_margin) {
                 if (stiffness) *stiffness = k;
                 return scale;
             }
-            last = limiting + (std::isfinite(worst) ? fmt(" needs %.0f%% of its budget", 100.0 * worst) : std::string(" has no torque in the needed direction"));
+            if (!solved) {
+                // The posture itself is unreachable: say so instead of
+                // reporting a torque budget that was never the limit.
+                std::size_t passive = 0;
+                for (const int d : motor_.chain_dofs(chain)) passive += motor_.dof(d).passive ? 1u : 0u;
+                last = fmt("foot placement unreachable (IK error %.3f m", ik_error)
+                    + (passive > 0 ? fmt(", %d of %d joint axes have no modelled actuator)", static_cast<int>(passive), static_cast<int>(motor_.chain_dofs(chain).size()))
+                                   : std::string(")"));
+            } else {
+                last = limiting + (std::isfinite(worst) ? fmt(" needs %.0f%% of its budget", 100.0 * worst) : std::string(" has no torque in the needed direction"));
+            }
         }
     }
     if (why) *why = motor_.chain_name(chain) + " cannot hold single support: " + last;
@@ -726,7 +737,8 @@ void AdaptiveController::update(double dt) {
         const bool walking = status_.mode == ControlMode::Walk || status_.mode == ControlMode::Stopping;
         const bool was_swing = walking && phase_ == Phase::Single && c == swing_;
         const bool gone = !leg_usable(c);
-        std::string why = motor_.chain_name(c) + " lost (" + snapshot_.chains[static_cast<std::size_t>(c)].reason + ")";
+        const ChainCapability& cc = snapshot_.chains[static_cast<std::size_t>(c)];
+        std::string why = motor_.chain_name(c) + (cc.status == CapabilityStatus::Unknown ? " not drivable (" : " lost (") + cc.reason + ")";
         if (!gone) {
             (void)plan_stride(c, &why);
             // A weak leg that is carrying the body mid-stride cannot be

@@ -112,7 +112,8 @@ Json CapabilitySnapshot::to_json() const {
         Json o = Json::object();
         o.set("name", c.name).set("type", c.type).set("status", capability_status_name(c.status))
             .set("effector_fraction", c.effector_fraction).set("support_capacity", c.support_capacity)
-            .set("motor_capacity", c.motor_capacity).set("reach", c.reach).set("reason", c.reason);
+            .set("motor_capacity", c.motor_capacity).set("reach", c.reach)
+            .set("unmodelled_actuators", static_cast<double>(c.unmodelled_actuators)).set("reason", c.reason);
         cs.push(std::move(o));
     }
     j.set("chains", cs);
@@ -589,6 +590,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime, b
         for (const auto r : cg.contact_regions) attached += runtime.region_states()[r].attached_voxels;
         cc.effector_fraction = total > 0 ? static_cast<double>(attached) / static_cast<double>(total) : 0.0;
         bool unknown = total == 0, lever_lost = false;
+        std::size_t modelled = 0, unmodelled = 0;
         std::string weakest;
         for (const int a : cg.articulations) {
             const JointCapability& jc = snap.joints[static_cast<std::size_t>(a)];
@@ -598,14 +600,22 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime, b
             for (const int d : articulation_dofs_[static_cast<std::size_t>(a)])
                 for (int k = 0; k < 2; ++k) {
                     const ActuatorState& as = snap.actuators[static_cast<std::size_t>(d) * 2 + static_cast<std::size_t>(k)];
-                    if (as.status == CapabilityStatus::Unknown) continue;  // unmodelled actuators do not bound the chain
+                    if (as.status == CapabilityStatus::Unknown) { ++unmodelled; continue; }  // unmodelled actuators do not bound the chain
+                    ++modelled;
                     cc.motor_capacity = std::min(cc.motor_capacity, as.capacity);
                 }
         }
         cc.reach = (cc.effector_fraction >= thresholds_.effector_minimum && !lever_lost) ? cg.reach : 0.0;
+        cc.unmodelled_actuators = unmodelled;
         if (unknown) {
             cc.status = CapabilityStatus::Unknown;
             cc.reason = "chain anatomy is not fully modelled at this resolution";
+        } else if (modelled == 0 && unmodelled > 0) {
+            // Fail closed: with no modelled actuator the chain has no motor
+            // capacity to report, so it must not read as 100 %.
+            cc.status = CapabilityStatus::Unknown;
+            cc.motor_capacity = 0.0;
+            cc.reason = "no actuator modelled at this resolution (" + std::to_string(unmodelled) + " unknown)";
         } else if (snap.rig_released) {
             cc.status = CapabilityStatus::Invalid;
             cc.reason = "rig released: entity is passive";

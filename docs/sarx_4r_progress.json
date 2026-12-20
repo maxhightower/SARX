@@ -45,9 +45,9 @@
         "R3-C": "PASS",
         "R3-D ankles": "FAIL: no contractile tissue across the Quaternius ankle at 2.5 cm"
       },
-      "test": "sarx_resolution_tests 164/164",
+      "test": "sarx_resolution_tests 208/208 (164 at R3 + 44 chain-level fail-closed checks)",
       "evidence": "evidence/sarx_4r/r3",
-      "r8_finding": "Quaternius at 5 cm cannot stand (dropped on frame 1); capability panel still shows legs viable - open diagnostic inconsistency"
+      "r8_finding": "Quaternius at 5 cm cannot stand: no leg/arm actuator is modelled. Panel mismatch (legs shown viable 100%) FIXED post-R8: such chains are now Unknown with motor 0 and a reason (correction log 19)"
     },
     "R4": {
       "verdict": "PARTIAL",
@@ -152,5 +152,9 @@
     "sarx_s4_B": "now PASSING (R4 heel bound + R5 prediction); original criterion unchanged; remains registered",
     "sarx_s4_G": "still failing (intact walk slip 0.032 > 0.03)"
   },
-  "final_code_sha": "2e29d52"
+  "final_code_sha": "2e29d52",
+  "post_r8": {
+    "chain_fail_closed_fix": "chains with no modelled actuator are Unknown (motor 0, reason); unmodelled_actuators reported; planner names IK failure",
+    "open": "brawler 5 cm legs walk with Unknown knees/ankles (partial model, visible as 'unk 4')"
+  }
 }

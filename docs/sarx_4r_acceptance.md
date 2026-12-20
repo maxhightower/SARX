@@ -16,7 +16,7 @@ Final code commit: `2e29d52`. The documentation and evidence commits after it ch
 |---|---|---|
 | R1 skeletal articulation | **PASS** | joints on in the canonical runtime; both rigs fall articulated (energy ratio 1.0000, no solver tears); now also clean under ASan/UBSan |
 | R2 binding accuracy | **PARTIAL** | S2-B exceedances 22 → 12, all on Quaternius fingers below voxel size; brawler passes every S2-B threshold; `sarx_s2b_skin_error_gate` still fails |
-| R3 resolution independence | **PARTIAL** | both rigs bind and fall stably at 2 / 2.5 / 3 / 5 cm and Unknown grants zero torque; Quaternius ankles not actuated at 2.5 cm (FAIL); Quaternius at 5 cm cannot stand |
+| R3 resolution independence | **PARTIAL** | both rigs bind and fall stably at 2 / 2.5 / 3 / 5 cm and Unknown grants zero torque; Quaternius ankles not actuated at 2.5 cm (FAIL); Quaternius at 5 cm cannot stand (now reported as Unknown legs, post-R8 fix) |
 | R4 contact / balance | **PARTIAL** | brawler margin −0.079 → −0.028 (PASS); slip 0.039 → 0.032 (FAIL vs 0.03); 350 J @ 3.0 s no longer falls but covers less distance |
 | R5 predictive adaptation | **PARTIAL** | original S4-B passes 27/27 under its unchanged criterion; held-out no-fall 11/21; in 10/21 every candidate falls |
 | R6 fall recovery | **PASS** | prone/supine × 2 rigs, injured and forearm-lost cases get up without a pose snap; a severed leg stays down with its reason |
@@ -446,8 +446,26 @@ Damage applied to a released (passive) body was aimed using the skeletal pose fr
 CI is never green on this branch: the registered failures make every job conclude "failure". That is expected and is not hidden.
 
 ### Findings made while certifying
-* **Quaternius at 5 cm cannot stand.** In the layered-anatomy video, the controller drops the body on the first frame ("left_leg cannot hold single support"). This matches R3's recorded loss: only 6 of 42 actuators are modelled at 5 cm. But the capability panel still lists the legs as viable, and the reason text does not name the missing actuators. That diagnostic inconsistency is **open**. The brawler at 5 cm walks.
+* **Quaternius at 5 cm cannot stand.** In the layered-anatomy video, the controller drops the body on the first frame ("left_leg cannot hold single support"). This matches R3's recorded loss: only 6 of 42 actuators are modelled at 5 cm. But the capability panel still lists the legs as viable, and the reason text does not name the missing actuators. That diagnostic inconsistency was open at R8 and is **fixed after R8** (next section). The brawler at 5 cm walks.
 * The sanitizer run covers the full-body falls that R1 listed as not yet run under sanitizers. That item is closed.
+
+## Follow-up after R8: chain-level fail-closed capability
+
+**Cause.** At 5 cm, every leg and arm actuator of the Quaternius is Unknown: only the 6 waist actuators are modelled. The chain summary skips Unknown actuators when it computes motor capacity. That rule exists so that Unknown ankles at 2.5 cm do not disable an otherwise modelled leg. With *no* modelled actuator left, though, the capacity stayed at its default of 100 % and the chains read "viable". The actions `stand`, `walk` and `support:*` then read viable too.
+
+The motor skeleton made the Unknown leg axes passive, as fail-closed requires. The stride planner's IK therefore could not converge, and the controller dropped the body. Its message reported "needs 0 % of its budget", but the torque budget was never the limit.
+
+**Fix** (`src/capability.cpp`, `src/adaptive_controller.cpp`, `tools/sarx_unified.cpp`):
+* A chain whose actuators are all Unknown is now **Unknown**, with motor capacity 0 and the reason "no actuator modelled at this resolution (N unknown)". The actions on it inherit that: `stand` and `walk` are Unknown at 5 cm.
+* Every chain reports `unmodelled_actuators`. The video panel shows it as "unk N", and Unknown chains get their own colour instead of the Invalid red.
+* When the stride planner rejects a posture because the IK cannot reach it, the message now says "foot placement unreachable (IK error …, n of m joint axes have no modelled actuator)" instead of a torque percentage.
+* On the 5 cm run the body still goes down on the first frame, which is correct with no modelled leg muscle. The reason is now "left_leg not drivable (no actuator modelled at this resolution (10 unknown)); no supporting limb remains".
+
+**Scope.** Only chains with zero modelled actuators change. Across both rigs at 2 / 2.5 / 3 / 5 cm, that is the Quaternius at 5 cm (both legs, both arms) and nothing else. A chain with some Unknown actuators keeps its earlier status, and its count is now visible. Two cases:
+* Quaternius ankles at 2.5 cm: "unk 2".
+* Brawler legs at 5 cm: knees and ankles Unknown, "unk 4". It still walks on its modelled hips with passive knees. That is a fidelity limit and stays open.
+
+**Test.** `sarx_resolution_tests` gained a per-chain check: the Unknown count must be reported, a chain with no modelled actuator must be Unknown with zero motor capacity, and no action on it may be Viable. The suite now runs 208 checks, up from 164. Run against the pre-fix capability code, 12 of the new checks fail, all on the Quaternius at 5 cm; with the fix, 208/208 pass. No existing check or threshold changed.
 
 ## Correction log
 
@@ -474,3 +492,4 @@ first being written. Accepted S1–S4 thresholds were never touched.
 | 16 | R6 | ground fit at re-acquisition | the first evaluation failed R6-C (2.3–3.1 cm under ground during the re-acquisition blend); fixed in code (blend rebased on the ground-fitted pose); gate unchanged | first-run numbers in this entry |
 | 17 | R7 | `video6` solver checks subtract islands and parted bonds caused by damage commands issued after release | the passive-damage aiming fix (R7) makes the scripted sever land on the fallen body; it was missing before; solver-caused tears and ejections are still required to be 0 | damage effects printed by the test (2 islands, 134 bonds); solver tears 0 |
 | 18 | R8 | CI configure step passes `-DCMAKE_BUILD_TYPE=Release` | Ubuntu (single-config generator) built unoptimised while Windows built Release; with the R5/R6 workload the Ubuntu job ran for hours | no test, threshold or input changed; runs before this commit are listed in R8 |
+| 19 | post-R8 | chain capability fails closed when no actuator of the chain is modelled; planner reports IK failure as such | Quaternius 5 cm legs read "viable, motor 100 %" with every leg actuator Unknown (R8 finding) | R8 video 2 kept as rendered (old panel); `sarx_resolution_tests` 164 → 208 checks, pre-fix run fails 12 |

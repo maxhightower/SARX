@@ -102,6 +102,9 @@ struct ChainCapability {
     // Weakest directional actuator capacity along the chain.
     double motor_capacity{1.0};
     double reach{};  // metres: rest length root-of-chain -> effector, 0 if lost
+    // Directional actuators of the chain that are Unknown at this resolution
+    // (they grant zero torque and are excluded from motor_capacity).
+    std::size_t unmodelled_actuators{};
     CapabilityStatus status{CapabilityStatus::Viable};
     std::string reason;
 };

@@ -108,20 +108,25 @@ static void overlay(AnatomyImage& img, const Scenario& sc, const ScenarioFrame& 
     std::snprintf(buf, sizeof buf, "MODE %-14s %s", control_mode_name(st.mode), st.reason.substr(0, 96).c_str());
     draw_text(img, 8, 36, buf, st.mode == ControlMode::Falling || st.mode == ControlMode::Down ? Rgb8{255, 120, 100} : Rgb8{140, 235, 150});
     // Capability panel.
-    const int px = w - 330;
+    const int px = w - 386;
     int rows = static_cast<int>(cap.chains.size()) + 3;
     for (const auto& a : cap.actuators) rows += a.status == CapabilityStatus::Degraded || a.status == CapabilityStatus::Invalid ? 1 : 0;
     rows = std::min(rows, 22);
-    draw_panel(img, px, 60, 326, 16 * rows + 8);
+    draw_panel(img, px, 60, 382, 16 * rows + 8);
     int y = 64;
     draw_text(img, px + 6, y, "CAPABILITY (derived from tissue)", {255, 255, 255});
     y += 16;
     for (std::size_t c = 0; c < cap.chains.size(); ++c) {
         const auto& ch = cap.chains[c];
-        std::snprintf(buf, sizeof buf, "%-10s %-8s sup %3.0f%% mot %3.0f%%", ch.name.c_str(), capability_status_name(ch.status), 100 * ch.support_capacity,
-                      100 * ch.motor_capacity);
+        // "unk N": directional actuators of the chain that are Unknown (zero
+        // torque, excluded from the motor figure), so a partial model is visible.
+        char unk[32] = "";
+        if (ch.unmodelled_actuators > 0) std::snprintf(unk, sizeof unk, " unk %zu", ch.unmodelled_actuators);
+        std::snprintf(buf, sizeof buf, "%-10s %-8s sup %3.0f%% mot %3.0f%%%s", ch.name.c_str(), capability_status_name(ch.status), 100 * ch.support_capacity,
+                      100 * ch.motor_capacity, unk);
         const Rgb8 col = ch.status == CapabilityStatus::Viable ? Rgb8{150, 230, 160}
-            : ch.status == CapabilityStatus::Degraded ? Rgb8{250, 210, 110} : Rgb8{255, 120, 100};
+            : ch.status == CapabilityStatus::Degraded ? Rgb8{250, 210, 110}
+            : ch.status == CapabilityStatus::Unknown ? Rgb8{170, 180, 255} : Rgb8{255, 120, 100};
         draw_text(img, px + 6, y, buf, col);
         y += 16;
     }

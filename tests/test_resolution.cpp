@@ -59,6 +59,24 @@ void run_case(const std::string& rel, double h) {
         unknown_joints += j.status == CapabilityStatus::Unknown ? 1u : 0u;
     }
     for (const auto& c : snap.chains) check(c.status != CapabilityStatus::Invalid, tag + ": intact chain " + c.name + " is not Invalid");
+    // Fail closed at chain level too: a chain none of whose actuators is
+    // modelled must not report motor capacity, and actions on it must not be
+    // Viable (added after R8: the 5 cm Quaternius showed legs "viable, 100 %").
+    for (std::size_t ci = 0; ci < snap.chains.size() && ci < bound.chains.size(); ++ci) {
+        const auto& c = snap.chains[ci];
+        std::size_t chain_modelled = 0, chain_unknown = 0;
+        for (const auto& a : snap.actuators)
+            if (std::find(bound.chains[ci].articulations.begin(), bound.chains[ci].articulations.end(), a.articulation) != bound.chains[ci].articulations.end())
+                (a.status == CapabilityStatus::Unknown ? chain_unknown : chain_modelled) += 1;
+        check(c.unmodelled_actuators == chain_unknown, tag + ": chain " + c.name + " reports its Unknown actuator count");
+        if (chain_modelled == 0 && chain_unknown > 0) {
+            check(c.status == CapabilityStatus::Unknown && c.motor_capacity == 0.0 && !c.reason.empty(),
+                  tag + ": chain " + c.name + " with no modelled actuator is Unknown with zero motor capacity (" + c.reason + ")");
+            for (const auto& act : snap.actions)
+                if (act.action.find(c.name) != std::string::npos || ((act.action == "stand" || act.action == "walk") && c.type == "leg"))
+                    check(act.status != CapabilityStatus::Viable, tag + ": action " + act.action + " is not Viable on an unmodelled " + c.name);
+        }
+    }
 
     // Articulated passive release from the rest pose, 2 s.
     AnatomicalRuntime rt(bound);
