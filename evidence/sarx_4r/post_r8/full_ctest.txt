@@ -8,3 +8,4 @@ Output from these tests are in: /home/user/SARX/build/Testing/Temporary/LastTest
 Use "--rerun-failed --output-on-failure" to re-run the failed cases verbosely.
 
 [exited with code 0]
+36 passed, 2 failed (sarx_s4_G, sarx_s2b_skin_error_gate) - counted from LastTest.log at 563208f
