@@ -1,0 +1,160 @@
+{
+  "document": "SARX-4R closeout progress",
+  "base_sha": "883c1c4d0b6039db8ac2d496948b3186c4d00a40",
+  "branch": "research/sarx-4r-closeout",
+  "updated": "2026-12-18",
+  "registered_failing_tests": [
+    "sarx_s2b_skin_error_gate",
+    "sarx_s4_B",
+    "sarx_s4_G"
+  ],
+  "phases": {
+    "R1": {
+      "verdict": "PASS",
+      "visual": "PENDING_USER_REVIEW",
+      "gates": {
+        "R1-A": "PASS: reproduced (energy x164.7, 140 islands), eight causes isolated by experiment, fixed at source",
+        "R1-B": "PASS: joints enabled in AnatomicalRuntime; sarx_articulation_tests 206/206",
+        "R1-C": "PASS: isolated release momentum/energy within predeclared tolerances (angular tolerance restated once, correction log 1)",
+        "R1-D": "PASS on metrics: S4-C, S4-G sever, video-6 and three extra release phases, energy ratio 1.0000, max joint gap 10.7 mm (0.43 h), no bonds torn; penetration metric split (correction log 4)",
+        "R1-E": "PASS: full CTest 32/35, only the three registered failures"
+      },
+      "evidence": "evidence/sarx_4r/r1, evidence/sarx_4r/videos/r1",
+      "open": [
+        "no intra-island self-contact",
+        "fully dynamic step 90-115 ms/actor-step (R7)"
+      ],
+      "note": "re-verified after R2 solver follow-ups: 206/206; full-body falls clean under ASan/UBSan in R8"
+    },
+    "R2": {
+      "verdict": "PARTIAL",
+      "s2b_exceedances": {
+        "baseline": 22,
+        "now": 12
+      },
+      "remaining": "Quaternius hands only (sub-voxel fingers)",
+      "brawler": "all S2-B thresholds pass",
+      "held_out": "binding reads no clips",
+      "evidence": "evidence/sarx_4r/r2"
+    },
+    "R3": {
+      "verdict": "PARTIAL",
+      "gates": {
+        "R3-A": "PASS",
+        "R3-B": "PASS",
+        "R3-C": "PASS",
+        "R3-D ankles": "FAIL: no contractile tissue across the Quaternius ankle at 2.5 cm"
+      },
+      "test": "sarx_resolution_tests 208/208 (164 at R3 + 44 chain-level fail-closed checks)",
+      "evidence": "evidence/sarx_4r/r3",
+      "r8_finding": "Quaternius at 5 cm cannot stand: no leg/arm actuator is modelled. Panel mismatch (legs shown viable 100%) FIXED post-R8: such chains are now Unknown with motor 0 and a reason (correction log 19)"
+    },
+    "R4": {
+      "verdict": "PARTIAL",
+      "gates": {
+        "R4-A margin": "PASS: -0.079 -> -0.028 (threshold -0.05 unchanged)",
+        "R4-B slip": "FAIL: 0.039 -> 0.032 (threshold 0.03 unchanged)",
+        "R4-C 350 J at 3.0 s": "PARTIAL: predictive no longer falls (stops); distance 1.16 < ablation 1.55",
+        "R4-D predeclared trials": "PARTIAL: no-fall 11/21, adaptive>=ablation 13/21, pre-injury margin 21/21"
+      },
+      "evidence": "evidence/sarx_4r/r4"
+    },
+    "R5": {
+      "verdict": "PARTIAL",
+      "S4-B": "PASS 27/27 (original criterion active)",
+      "held_out": "S4 suite 181/182 (only S4-G intact slip); protocol no-fall 11/21",
+      "open": "10/21 trials: every candidate falls (injury on a loaded leg); needs in-step actions",
+      "cost": "3.4-10 s wall per decision (research evaluator)",
+      "test": "sarx_s4_P 11/11",
+      "evidence": "evidence/sarx_4r/r5"
+    },
+    "R6": {
+      "verdict": "PASS",
+      "test": "sarx_recovery_tests 59/59 (53 at R6 + 6 sleep/wake checks added in R7)",
+      "cases": "prone+supine x 2 rigs, injured, lost forearm: recover; severed leg: stays down with reason",
+      "limits": "kinematic plan gated by static torque; arms not used; squat 0.11-0.16 m; no one-legged get-up",
+      "visual": "PENDING_USER_REVIEW",
+      "evidence": "evidence/sarx_4r/r6"
+    },
+    "R7": {
+      "verdict": "PARTIAL",
+      "targets_core_p50_ms": {
+        "intact": {
+          "target": "<0.2",
+          "measured_1_10_50": [
+            0.697,
+            0.621,
+            0.624
+          ],
+          "result": "FAIL"
+        },
+        "wounded": {
+          "target": "<2",
+          "measured_1_10_50": [
+            4.787,
+            4.994,
+            4.73
+          ],
+          "result": "FAIL"
+        },
+        "dynamic": {
+          "target": "<8",
+          "measured_1_10_50": [
+            89.5,
+            114.2,
+            101.7
+          ],
+          "result": "FAIL"
+        },
+        "sleeping": {
+          "target": "<0.1",
+          "measured_1_10_50": [
+            0.015,
+            0.015,
+            0.015
+          ],
+          "result": "PASS (p50-p99; max 0.137 at 50 actors)"
+        }
+      },
+      "before_after_harness_p50": "intact -31..-49 %, wounded -6..-15 %, sleeping -95 %, dynamic within spread",
+      "sleep_fast_path": "PASS: digest unchanged while asleep; damage and impulse wake; tests in sarx_recovery_tests",
+      "bug_fixed": "damage on a passive body now aimed at measured joint frames (correction log 17)",
+      "not_done": "dynamic move_cluster restructuring; corner-free skinning for intact",
+      "method": "3 interleaved trials; 1/10/50 actors; p50/p95/p99/max; tools/sarx_runtime_bench.cpp",
+      "evidence": "evidence/sarx_4r/r7"
+    },
+    "R8": {
+      "verdict": "PARTIAL",
+      "clean_rebuild_full_ctest": "36/38 at 2e29d52; failing only sarx_s4_G, sarx_s2b_skin_error_gate (registered)",
+      "lib_only_build": "PASS",
+      "consumer_build": "PASS (examples/minimal_consumer builds and runs)",
+      "sanitizers": "ASan+UBSan 31/31, no reports (excludes S4 B/C/F/G/H/P and S2-B gate for time)",
+      "ci_windows": "2e29d52: 36/38, same two registered failures (job conclusion failure because of them)",
+      "ci_ubuntu": "not concluded when recorded (unoptimised build; workflow now sets Release, correction log 18)",
+      "videos": {
+        "status": "PENDING_USER_REVIEW",
+        "dir": "evidence/sarx_4r/videos",
+        "files": [
+          "sarx4r_v1_stable_articulated_fall.mp4",
+          "sarx4r_v2_layered_anatomy_two_rigs.mp4",
+          "sarx4r_v3_brawler_gait_counterexample.mp4",
+          "sarx4r_v4_adaptive_vs_ablation.mp4",
+          "sarx4r_v5_heldout_partial_injuries.mp4",
+          "sarx4r_v6_fall_and_getup.mp4",
+          "sarx4r_v7_performance.mp4"
+        ]
+      },
+      "evidence": "evidence/sarx_4r/r8"
+    }
+  },
+  "registered_failing_tests_status": {
+    "sarx_s2b_skin_error_gate": "still failing (12 exceedances, Quaternius hands)",
+    "sarx_s4_B": "now PASSING (R4 heel bound + R5 prediction); original criterion unchanged; remains registered",
+    "sarx_s4_G": "still failing (intact walk slip 0.032 > 0.03)"
+  },
+  "final_code_sha": "2e29d52",
+  "post_r8": {
+    "chain_fail_closed_fix": "chains with no modelled actuator are Unknown (motor 0, reason); unmodelled_actuators reported; planner names IK failure",
+    "open": "brawler 5 cm legs walk with Unknown knees/ankles (partial model, visible as 'unk 4')"
+  }
+}

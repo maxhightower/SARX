@@ -1,5 +1,6 @@
 #include "sarx/capability.hpp"
 
+#include <map>
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
@@ -111,7 +112,8 @@ Json CapabilitySnapshot::to_json() const {
         Json o = Json::object();
         o.set("name", c.name).set("type", c.type).set("status", capability_status_name(c.status))
             .set("effector_fraction", c.effector_fraction).set("support_capacity", c.support_capacity)
-            .set("motor_capacity", c.motor_capacity).set("reach", c.reach).set("reason", c.reason);
+            .set("motor_capacity", c.motor_capacity).set("reach", c.reach)
+            .set("unmodelled_actuators", static_cast<double>(c.unmodelled_actuators)).set("reason", c.reason);
         cs.push(std::move(o));
     }
     j.set("chains", cs);
@@ -178,6 +180,29 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 jg.distal_bone.push_back(distal);
             }
         }
+        if (jg.across_bonds.empty()) {
+            // Capsular articulation (SARX-4R3): the two bones do not touch at
+            // this resolution (Quaternius ankle at 2.5 cm). The load path is
+            // the tissue that spans the joint: live bonds between distal-
+            // segment and parent-segment voxels within 3 h of the pivot, as in
+            // the articulated solver's capsular joints. With no such tissue
+            // the joint stays Unknown (fail closed).
+            for (std::size_t b = 0; b < body.bond_count(); ++b) {
+                const std::uint32_t va = body.bond_voxel_a(b), vb = body.bond_voxel_b(b);
+                const int ja = body.voxel_primary_joint(va), jb = body.voxel_primary_joint(vb);
+                const bool da = ja == art.joint, db = jb == art.joint;
+                if (da == db) continue;
+                const std::uint32_t distal = da ? va : vb, proximal = da ? vb : va;
+                if (body.voxel_primary_joint(proximal) != art.parent_joint) continue;
+                if (length(body.voxel_rest_center(distal) - art.pivot) > 3.0 * h) continue;
+                jg.across_bonds.push_back(static_cast<std::uint32_t>(b));
+                if (!distal_mark[distal]) {
+                    distal_mark[distal] = 1;
+                    jg.distal_bone.push_back(distal);
+                }
+            }
+            jg.capsular = !jg.across_bonds.empty();
+        }
         if (art.distal_joint >= 0) {
             const Vec3 dir = normalized(art.distal_rest - art.pivot);
             const double len = length(art.distal_rest - art.pivot);
@@ -197,6 +222,18 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 jg.shaft_cross.push_back({static_cast<std::uint32_t>(b), k});
                 ++jg.shaft_rest[static_cast<std::size_t>(k)];
             }
+        }
+        if (std::getenv("SARX_CAP_DEBUG")) {
+            std::map<std::string, int> hist;
+            for (std::uint32_t v = 0; v < nv; ++v) {
+                const double d = length(body.voxel_rest_center(v) - art.pivot);
+                if (d > 2.5 * h) continue;
+                const int pj = body.voxel_primary_joint(v);
+                hist[std::string(pj == art.joint ? "dist" : pj == art.parent_joint ? "par" : "oth") + "/" + tissue_name(body.voxel_tissue(v))]++;
+            }
+            std::fprintf(stderr, "pivot %s capsular=%d across=%zu:", art.name.c_str(), jg.capsular ? 1 : 0, jg.across_bonds.size());
+            for (const auto& [k, c] : hist) std::fprintf(stderr, " %s=%d", k.c_str(), c);
+            std::fprintf(stderr, "\n");
         }
         joints_.push_back(std::move(jg));
 
@@ -344,6 +381,8 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
                 } else {
                     g.modelled = true;
                 }
+                if (std::getenv("SARX_CAP_DEBUG"))
+                    std::fprintf(stderr, "  %s origin=%zu insertion=%zu soft_o=%zu soft_i=%zu -> %s\n", g.name.c_str(), g.origin_bonds.size(), g.insertion_bonds.size(), soft_origin.size(), soft_insertion.size(), g.modelled ? "modelled" : g.unmodelled_reason.c_str());
                 return g;
             };
             const bool can_split = length(dof.side_positive) > 0.5;
@@ -381,12 +420,12 @@ CapabilityModel::CapabilityModel(const BoundAnatomy& bound, const AnatomicalRunt
     }
 }
 
-CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) const {
+CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime, bool prospective) const {
     const AnatomyBody& body = runtime.body();
     CapabilitySnapshot snap;
     snap.tick = runtime.tick();
     snap.anatomy_revision = runtime.revision();
-    snap.rig_released = body.rig_released();
+    snap.rig_released = body.rig_released() && !prospective;
 
     auto bond_weight = [&](std::uint32_t b) -> double {
         if (!body.bond_active(b)) return 0.0;
@@ -431,6 +470,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
             double live = 0.0;
             for (const auto b : jg.across_bonds) live += bond_weight(b);
             jc.bone_continuity = live / static_cast<double>(jg.across_bonds.size());
+            jc.capsular = jg.capsular;
             jc.distal_attached = false;
             for (const auto v : jg.distal_bone)
                 if (runtime.voxel_attached(v)) { jc.distal_attached = true; break; }
@@ -450,6 +490,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
                 jc.status = CapabilityStatus::Degraded;
                 jc.reason = "bone/joint load path at " + pct(jc.load_capacity);
             }
+            if (jc.capsular && jc.reason.empty()) jc.reason = "capsular articulation: no bony contact at this resolution; load path is the spanning tissue";
         }
         snap.joints.push_back(std::move(jc));
     }
@@ -549,6 +590,7 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
         for (const auto r : cg.contact_regions) attached += runtime.region_states()[r].attached_voxels;
         cc.effector_fraction = total > 0 ? static_cast<double>(attached) / static_cast<double>(total) : 0.0;
         bool unknown = total == 0, lever_lost = false;
+        std::size_t modelled = 0, unmodelled = 0;
         std::string weakest;
         for (const int a : cg.articulations) {
             const JointCapability& jc = snap.joints[static_cast<std::size_t>(a)];
@@ -558,14 +600,22 @@ CapabilitySnapshot CapabilityModel::evaluate(const AnatomicalRuntime& runtime) c
             for (const int d : articulation_dofs_[static_cast<std::size_t>(a)])
                 for (int k = 0; k < 2; ++k) {
                     const ActuatorState& as = snap.actuators[static_cast<std::size_t>(d) * 2 + static_cast<std::size_t>(k)];
-                    if (as.status == CapabilityStatus::Unknown) continue;  // unmodelled actuators do not bound the chain
+                    if (as.status == CapabilityStatus::Unknown) { ++unmodelled; continue; }  // unmodelled actuators do not bound the chain
+                    ++modelled;
                     cc.motor_capacity = std::min(cc.motor_capacity, as.capacity);
                 }
         }
         cc.reach = (cc.effector_fraction >= thresholds_.effector_minimum && !lever_lost) ? cg.reach : 0.0;
+        cc.unmodelled_actuators = unmodelled;
         if (unknown) {
             cc.status = CapabilityStatus::Unknown;
             cc.reason = "chain anatomy is not fully modelled at this resolution";
+        } else if (modelled == 0 && unmodelled > 0) {
+            // Fail closed: with no modelled actuator the chain has no motor
+            // capacity to report, so it must not read as 100 %.
+            cc.status = CapabilityStatus::Unknown;
+            cc.motor_capacity = 0.0;
+            cc.reason = "no actuator modelled at this resolution (" + std::to_string(unmodelled) + " unknown)";
         } else if (snap.rig_released) {
             cc.status = CapabilityStatus::Invalid;
             cc.reason = "rig released: entity is passive";

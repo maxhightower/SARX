@@ -62,6 +62,18 @@ public:
 
     // Builds a damage command from a body-relative JSON description, using
     // the given rest->current joint transforms.
+    // Predictive adaptation log: one entry per decision.
+    struct Prediction {
+        double time{};
+        std::string chosen;
+        std::vector<std::pair<std::string, double>> scores;
+        double wall_ms{};
+    };
+    [[nodiscard]] const std::vector<Prediction>& predictions() const { return predictions_; }
+    // Copy of the full simulation state that knows only the past timeline
+    // (used for predictive rollouts; deterministic continuation).
+    [[nodiscard]] std::unique_ptr<Scenario> rollout_copy() const;
+
     [[nodiscard]] static AnatomyDamage make_damage(const Json& spec, const BoundAnatomy& bound, const std::vector<JointTransform>& joints);
 
 private:
@@ -75,7 +87,7 @@ private:
     Json doc_;
     double dt_{1.0 / 60.0};
     std::size_t frame_{}, frame_count_{};
-    std::unique_ptr<BoundAnatomy> bound_;
+    std::shared_ptr<const BoundAnatomy> bound_;  // immutable; shared with rollout copies
     std::unique_ptr<AnatomicalRuntime> runtime_;
     std::unique_ptr<AdaptiveController> controller_;
     std::vector<Event> events_;
@@ -83,6 +95,11 @@ private:
     std::vector<AnatomyDamageResult> damage_results_;
     std::vector<JointTransform> last_pose_;
     Vec3 reach_target_{};
+    std::vector<Prediction> predictions_;
+    bool rollout_{false};  // this instance is a rollout copy: no future events, no nested prediction
+
+    Scenario() = default;
+    void predict();
 };
 
 } // namespace sarx

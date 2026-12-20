@@ -1,0 +1,30 @@
+{
+  "name": "r6_q_getup_injured",
+  "purpose": "injured (left knee crush 500 J) then shoved: gets up on the weakened leg if the squat is within budget",
+  "schema": "../assets/anatomy/quaternius_humanoid.json",
+  "duration": 12,
+  "fps": 60,
+  "seed": 0,
+  "events": [
+    {
+      "t": 0.5,
+      "label": "crush left_knee 500 J",
+      "damage": {
+        "type": "crush",
+        "articulation": "left_knee",
+        "along": -0.5,
+        "offset": [0, 0, 0.05],
+        "radius": 0.07,
+        "energy": 500
+      }
+    },
+    {
+      "t": 1.5,
+      "label": "shoved forward",
+      "knockdown": {
+        "velocity": [0, 0, 2.5],
+        "reason": "shoved forward"
+      }
+    }
+  ]
+}

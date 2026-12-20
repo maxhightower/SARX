@@ -1,0 +1,64 @@
+waist_flexion+               viable   vox=  18 thr=  16 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 200.0 
+waist_flexion-               viable   vox=  13 thr=  13 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 280.0 
+waist_lateral+               viable   vox=  10 thr=   9 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 170.0 
+waist_lateral-               viable   vox=   8 thr=   7 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 170.0 
+waist_twist+                 viable   vox=  18 thr=  16 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 100.0 
+waist_twist-                 viable   vox=  18 thr=  16 cap=1.00 lp=1.00 or=1.00 in=1.00 tau= 100.0 
+left_shoulder_elevation+     unknown  vox=   1 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 1 muscle/tendon voxels on this actuator path at the current resolution
+left_shoulder_elevation-     unknown  vox=   6 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+left_shoulder_forward+       unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+left_shoulder_forward-       unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+left_shoulder_twist+         unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+left_shoulder_twist-         unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+left_elbow_flexion+          unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+left_elbow_flexion-          unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+right_shoulder_elevation+    unknown  vox=   1 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 1 muscle/tendon voxels on this actuator path at the current resolution
+right_shoulder_elevation-    unknown  vox=   6 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+right_shoulder_forward+      unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+right_shoulder_forward-      unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+right_shoulder_twist+        unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+right_shoulder_twist-        unknown  vox=   7 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+right_elbow_flexion+         unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+right_elbow_flexion-         unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+left_hip_flexion+            unknown  vox=   6 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+left_hip_flexion-            unknown  vox=   4 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator path spans fewer than 3 voxel slices at the current resolution
+left_hip_abduction+          unknown  vox=   2 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 2 muscle/tendon voxels on this actuator path at the current resolution
+left_hip_abduction-          unknown  vox=   8 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+left_hip_twist+              unknown  vox=  10 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+left_hip_twist-              unknown  vox=  10 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+left_knee_flexion+           unknown  vox=   4 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+left_knee_flexion-           unknown  vox=   5 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+left_ankle_plantar+          unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+left_ankle_plantar-          unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+right_hip_flexion+           unknown  vox=   6 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+right_hip_flexion-           unknown  vox=   4 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator path spans fewer than 3 voxel slices at the current resolution
+right_hip_abduction+         unknown  vox=   2 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 2 muscle/tendon voxels on this actuator path at the current resolution
+right_hip_abduction-         unknown  vox=   8 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+right_hip_twist+             unknown  vox=  10 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+right_hip_twist-             unknown  vox=  10 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+right_knee_flexion+          unknown  vox=   4 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator tissue is not continuous from origin to insertion in the rest anatomy
+right_knee_flexion-          unknown  vox=   5 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 actuator has no insertion anchor to bone in the rest anatomy at the current resolution
+right_ankle_plantar+         unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+right_ankle_plantar-         unknown  vox=   0 thr=   0 cap=0.00 lp=0.00 or=0.00 in=0.00 tau=   0.0 only 0 muscle/tendon voxels on this actuator path at the current resolution
+joint waist              viable   cont=1.00 shaft=1.00 
+joint left_shoulder      viable   cont=1.00 shaft=1.00 
+joint left_elbow         viable   cont=1.00 shaft=1.00 
+joint right_shoulder     viable   cont=1.00 shaft=1.00 
+joint right_elbow        viable   cont=1.00 shaft=1.00 
+joint left_hip           viable   cont=1.00 shaft=1.00 
+joint left_knee          viable   cont=1.00 shaft=1.00 
+joint left_ankle         viable   cont=1.00 shaft=1.00 
+joint right_hip          viable   cont=1.00 shaft=1.00 
+joint right_knee         viable   cont=1.00 shaft=1.00 
+joint right_ankle        viable   cont=1.00 shaft=1.00 
+chain left_leg     unknown  reach=0.888 support=1.00 motor=0.00 no actuator modelled at this resolution (10 unknown)
+chain right_leg    unknown  reach=0.888 support=1.00 motor=0.00 no actuator modelled at this resolution (10 unknown)
+chain left_arm     unknown  reach=0.495 support=1.00 motor=0.00 no actuator modelled at this resolution (8 unknown)
+chain right_arm    unknown  reach=0.495 support=1.00 motor=0.00 no actuator modelled at this resolution (8 unknown)
+action stand                unknown  bound=0.00 left_leg: no actuator modelled at this resolution (10 unknown); right_leg: no actuator modelled at this resolution (10 unknown)
+action walk                 unknown  bound=0.00 left_leg: no actuator modelled at this resolution (10 unknown); right_leg: no actuator modelled at this resolution (10 unknown)
+action support:left_leg     unknown  bound=0.00 no actuator modelled at this resolution (10 unknown)
+action support:right_leg    unknown  bound=0.00 no actuator modelled at this resolution (10 unknown)
+action reach:left_arm       unknown  bound=0.00 no actuator modelled at this resolution (8 unknown)
+action reach:right_arm      unknown  bound=0.00 no actuator modelled at this resolution (8 unknown)
+mass=111.47 com=(0.000 1.081 -0.037)

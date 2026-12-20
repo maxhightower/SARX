@@ -104,6 +104,7 @@ public:
     [[nodiscard]] Vec3 root_rest() const { return root_rest_; }
     [[nodiscard]] Vec3 dof_axis(int i) const { return dofs_[static_cast<std::size_t>(i)].axis; }
     [[nodiscard]] Vec3 contact_rest(int chain) const { return chains_[static_cast<std::size_t>(chain)].contact_rest; }
+    [[nodiscard]] int chain_effector_joint(int chain) const { return chains_[static_cast<std::size_t>(chain)].effector_joint; }
     [[nodiscard]] double payload(int chain) const { return chains_[static_cast<std::size_t>(chain)].payload; }
 
     // ---- kinematics (pure functions of the given angles/root) -------------

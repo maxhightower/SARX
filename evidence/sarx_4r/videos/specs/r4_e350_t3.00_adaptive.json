@@ -1,0 +1,36 @@
+{
+ "name": "r4_e350_t3.00_adaptive",
+ "purpose": "R4 protocol trial 350 J at 3.0 s, adaptive (same as tools/sweeps/r4_trials.py)",
+ "schema": "/home/user/SARX/assets/anatomy/sarx_brawler.json",
+ "duration": 7.0,
+ "fps": 60,
+ "seed": 0,
+ "events": [
+  {
+   "t": 0.3,
+   "label": "walk",
+   "intent": {
+    "kind": "walk",
+    "speed": 1,
+    "turn_rate": 0.0
+   }
+  },
+  {
+   "t": 3.0,
+   "label": "crush knee_L 350 J",
+   "damage": {
+    "type": "crush",
+    "articulation": "knee_L",
+    "along": -0.5,
+    "offset": [
+     0,
+     0,
+     0.05
+    ],
+    "radius": 0.07,
+    "energy": 350
+   }
+  }
+ ],
+ "controller": {}
+}

@@ -1,0 +1,19 @@
+{
+  "name": "r6_q_getup_supine",
+  "frames": 720,
+  "voxels": 5484,
+  "final_mode": "stand",
+  "final_reason": "recovered from the fall",
+  "action_result": "",
+  "distance": 0.0369400364,
+  "foot_slip_max": 0,
+  "replans": 0,
+  "state_digest": "c1737d1941eab83a",
+  "timing": {
+    "control_ms_median": 0.0385710001,
+    "control_ms_p95": 0.959626,
+    "physics_ms_median": 0.731012,
+    "physics_ms_p95": 81.137655
+  }
+}
+

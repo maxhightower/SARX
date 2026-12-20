@@ -1,0 +1,4 @@
+  farthest voxel 5614 skin at (-0.41 0.04 0.88) target (-0.41 0.04 0.88) joints Toe.R:0.61 Foot.R:0.39  voxels beyond 1.3 m: 0
+scenario=video6_second_character joints=1 legacy=0 release_frame=247
+  E at release=862.8 J  E max=862.8 J (ratio 1.0000)  KE max=321.9 J  max joint gap=0.01069 m  max speed=9.423 m/s  lowest=-0.1593 m  finite=1
+  islands=1  bonds live start/release/end=14594/14594/14594  farthest voxel from main island centre=0.914 m  main island radius=0.914 m  fragments=21 joints=20

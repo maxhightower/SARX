@@ -32,6 +32,7 @@ const char* anatomy_event_kind_name(AnatomyEventKind kind) {
     case AnatomyEventKind::RigRevoked: return "rig_revoked";
     case AnatomyEventKind::RegionLost: return "region_lost";
     case AnatomyEventKind::Tear: return "tear";
+    case AnatomyEventKind::RigReacquired: return "rig_reacquired";
     }
     return "?";
 }
@@ -77,11 +78,8 @@ AnatomicalRuntime::AnatomicalRuntime(const BoundAnatomy& bound, AnatomicalRuntim
     : body_(bound.desc), config_(config) {
     region_names_ = bound.region_names;
     voxel_region_ = bound.voxel_region;
-    // Rig-bound bodies enter the dynamic solver in arbitrary poses; the
-    // translational bone ball joints of the V0.5 solver inject energy there
-    // (docs/sarx_1_4_architecture.md, "Known solver limits"), so articulations
-    // are carried by the ligament bonds and the surrounding tissue instead.
-    config_.step.bone_joints = false;
+    // Rig-bound bodies are articulated (SARX-4R1): rigid ball joints at the
+    // rig pivots, joints enabled (the AnatomyStepConfig default).
     init({}, {});
 }
 
@@ -233,6 +231,19 @@ void AnatomicalRuntime::release_rig() {
     refresh_regions(0);
 }
 
+void AnatomicalRuntime::reacquire_rig(const std::vector<JointTransform>& pose, double blend_time) {
+    if (!body_.rig_released()) return;
+    set_pose(pose);
+    pose_prev_ = pose;
+    body_.set_pose(pose);
+    body_.reacquire_rig(blend_time);
+    if (body_.rig_released()) return;  // no root component left
+    sync_topology(0, {});
+    auto& e = emit(AnatomyEventKind::RigReacquired, 0);
+    e.island = rig_island_;
+    refresh_regions(0);
+}
+
 void AnatomicalRuntime::step(double dt) {
     ++tick_;
     const int n = std::max(1, config_.pose_substeps);
@@ -254,7 +265,8 @@ void AnatomicalRuntime::step(double dt) {
     }
     pose_prev_ = pose_target_;
     if (body_.topology_revision() != seen_topology_revision_) sync_topology(0, {});
-    refresh_islands_kinematics();
+    // Sleeping body: nothing moved, island kinematics are unchanged (SARX-4R7).
+    if (!body_.last_step_slept()) refresh_islands_kinematics();
 }
 
 // ---------------------------------------------------------------------------
@@ -676,10 +688,11 @@ void AnatomicalRuntime::refresh_islands_kinematics() {
         if (id == kNoAnatomyIsland || !body_.voxel_alive(v)) continue;
         auto& island = islands_[static_cast<std::size_t>(slot[id])];
         const double m = body_.voxel_mass(v);
-        const Vec3 c = body_.voxel_center(v);
+        Vec3 c, vel;
+        body_.voxel_center_velocity(v, c, vel);
         island.mass += m;
         island.center_of_mass += c * m;
-        island.linear_momentum += body_.voxel_velocity(v) * m;
+        island.linear_momentum += vel * m;
         island.bounds_min = {std::min(island.bounds_min.x, c.x), std::min(island.bounds_min.y, c.y), std::min(island.bounds_min.z, c.z)};
         island.bounds_max = {std::max(island.bounds_max.x, c.x), std::max(island.bounds_max.y, c.y), std::max(island.bounds_max.z, c.z)};
     }

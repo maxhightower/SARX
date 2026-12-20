@@ -108,7 +108,7 @@ Scenario::Scenario(const Json& doc, const std::string& base_dir) : doc_(doc) {
     AnatomySchema schema = load_anatomy_schema(schema_path);
     if (doc.number_or("voxel_size", 0.0) > 0.0) schema.voxel_size = doc.number_or("voxel_size", 0.0);
     const RigAsset rig = load_schema_rig(schema);
-    bound_ = std::make_unique<BoundAnatomy>(bind_rig_anatomy(rig, schema));
+    bound_ = std::make_shared<const BoundAnatomy>(bind_rig_anatomy(rig, schema));
     AnatomicalRuntimeConfig rc;
     rc.pose_substeps = static_cast<int>(doc.number_or("pose_substeps", 2));
     runtime_ = std::make_unique<AnatomicalRuntime>(*bound_, rc);
@@ -116,6 +116,13 @@ Scenario::Scenario(const Json& doc, const std::string& base_dir) : doc_(doc) {
     if (const Json* c = doc.find("controller")) {
         cc.adapt = c->bool_or("adapt", cc.adapt);
         cc.step_length = c->number_or("step_length", cc.step_length);
+        cc.lateral_shift = c->number_or("lateral_shift", cc.lateral_shift);
+        cc.single_support_time = c->number_or("single_support_time", cc.single_support_time);
+        cc.heel_margin = c->number_or("heel_margin", cc.heel_margin);
+        cc.double_support_time = c->number_or("double_support_time", cc.double_support_time);
+        cc.predictive = c->bool_or("predictive", cc.predictive);
+        cc.recover = c->bool_or("recover", cc.recover);
+        cc.predict_horizon = c->number_or("predict_horizon", cc.predict_horizon);
     }
     controller_ = std::make_unique<AdaptiveController>(*bound_, *runtime_, cc);
     dt_ = 1.0 / doc.number_or("fps", 60.0);
@@ -162,9 +169,24 @@ void Scenario::advance() {
             controller_->set_intent(intent);
             if (label.empty()) label = "intent:" + kind;
         }
+        if (const Json* kd = e.body.find("knockdown")) {
+            // Shove: velocity change in the body frame (x right, y up, z forward).
+            const Vec3 rel = vec3(kd->at("velocity"), "knockdown.velocity");
+            controller_->knockdown(kd->string_or("reason", "knocked down"), rotate(axis_angle({0, 1, 0}, controller_->motor().root().yaw), rel));
+            if (label.empty()) label = "knockdown";
+        }
         if (const Json* dmg = e.body.find("damage")) {
             const bool passive = controller_->status().mode == ControlMode::Falling || controller_->status().mode == ControlMode::Down;
             if (!passive) last_pose_ = controller_->motor().joint_transforms();
+            else if (runtime_->body().rig_released()) {
+                // SARX-4R7 fix: a passive body is targeted where it lies (each
+                // joint's measured bone frame; a joint without one keeps the
+                // frame it had when the body was let go).
+                for (std::size_t j = 0; j < last_pose_.size(); ++j) {
+                    JointTransform t;
+                    if (runtime_->measured_joint_transform(static_cast<std::uint16_t>(j), t)) last_pose_[j] = t;
+                }
+            }
             damage_results_.push_back(runtime_->apply_damage(make_damage(*dmg, *bound_, last_pose_)));
             if (label.empty()) label = "damage:" + dmg->at("type").as_string();
         }
@@ -175,6 +197,11 @@ void Scenario::advance() {
     const double t1 = now_ms();
     runtime_->step(dt_);
     const double t2 = now_ms();
+    if (controller_->prediction_pending()) {
+        const ControlMode m = controller_->status().mode;
+        if (rollout_ || m == ControlMode::Falling || m == ControlMode::Down) controller_->clear_prediction();
+        else predict();
+    }
 
     const ControllerStatus& st = controller_->status();
     const MotorSkeleton& m = controller_->motor();
@@ -287,6 +314,77 @@ Json Scenario::summary() const {
     j.set("damage", dm);
     j.set("capability", controller_->capability().to_json());
     return j;
+}
+
+} // namespace sarx
+
+namespace sarx {
+namespace {
+std::string fmt_num(double v) {
+    char b[32];
+    std::snprintf(b, sizeof b, "%.2f", v);
+    return b;
+}
+} // namespace
+
+std::unique_ptr<Scenario> Scenario::rollout_copy() const {
+    std::unique_ptr<Scenario> c(new Scenario());
+    c->name_ = name_;
+    c->doc_ = doc_;
+    c->dt_ = dt_;
+    c->frame_ = frame_;
+    c->frame_count_ = frame_count_;
+    c->bound_ = bound_;
+    c->runtime_ = std::make_unique<AnatomicalRuntime>(*runtime_);
+    c->runtime_->body_mut().set_joint_trace(nullptr);
+    c->controller_ = std::make_unique<AdaptiveController>(*controller_);
+    c->controller_->rebind(*c->bound_, *c->runtime_);
+    // Only the past: a rollout never sees later timeline events.
+    for (const Event& e : events_)
+        if (e.fired) c->events_.push_back(e);
+    c->last_pose_ = last_pose_;
+    c->reach_target_ = reach_target_;
+    c->rollout_ = true;
+    return c;
+}
+
+void Scenario::predict() {
+    const double w0 = now_ms();
+    const std::vector<AdaptiveController::GaitCandidate> cands = controller_->gait_candidates();
+    const auto horizon = static_cast<std::size_t>(std::llround(controller_->config().predict_horizon / dt_));
+    Prediction p;
+    p.time = static_cast<double>(frame_ + 1) * dt_;
+    double best = -1e300;
+    std::size_t pick = 0;
+    for (std::size_t i = 0; i < cands.size(); ++i) {
+        std::unique_ptr<Scenario> r = rollout_copy();
+        r->frame_count_ = r->frame_ + 1 + horizon;
+        r->controller_->apply_candidate(cands[i], "");
+        const double d0 = r->controller_->status().distance;
+        const double s0 = r->controller_->status().foot_slip;
+        double survived = 0.0;
+        bool fell = false;
+        while (!r->done()) {
+            r->advance();
+            const ControlMode m = r->controller_->status().mode;
+            if (m == ControlMode::Falling || m == ControlMode::Down) { fell = true; break; }
+            survived += dt_;
+        }
+        // Not falling dominates; then distance covered within the horizon,
+        // less any growth of planted-foot drift (metres for metres: a foot
+        // that slides is distance not safely made).
+        const double slip = std::max(0.0, r->controller_->status().foot_slip - s0);
+        const bool lost = r->controller_->status().foot_slip > controller_->support_drift_limit();
+        const double score = fell ? survived - 1000.0 : lost ? r->controller_->status().distance - d0 - 500.0 : r->controller_->status().distance - d0 - slip;
+        p.scores.emplace_back(cands[i].label, score);
+        if (score > best + 1e-9) { best = score; pick = i; }
+    }
+    p.chosen = cands[pick].label;
+    p.wall_ms = now_ms() - w0;
+    std::string detail = "chose '" + p.chosen + "' from " + std::to_string(cands.size()) + " rollouts of " + fmt_num(controller_->config().predict_horizon) + " s:";
+    for (const auto& [label, score] : p.scores) detail += " [" + label + (score < -750.0 ? " falls" : score < -250.0 ? " loses foot support" : " " + fmt_num(score) + " m") + "]";
+    controller_->apply_candidate(cands[pick], detail);
+    predictions_.push_back(std::move(p));
 }
 
 } // namespace sarx

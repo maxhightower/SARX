@@ -205,6 +205,23 @@ void test_rig(const std::string& schema_path) {
                 }
         if (vertex_voxel[i] < 0) ++unmatched;
     }
+    {
+        // Where the uncovered skin is (report only).
+        std::map<std::string, std::pair<std::size_t, std::size_t>> by_region;
+        for (std::size_t i = 0; i < rig.rest_positions.size(); ++i) {
+            int top = 0;
+            for (int k = 1; k < 4; ++k)
+                if (rig.vertex_weights[i][static_cast<std::size_t>(k)] > rig.vertex_weights[i][static_cast<std::size_t>(top)]) top = k;
+            const std::uint16_t r = bound.joint_region[rig.vertex_joints[i][static_cast<std::size_t>(top)]];
+            auto& e = by_region[r == kNoRegion ? std::string("(unmapped)") : bound.region_names[r]];
+            ++e.first;
+            if (vertex_voxel[i] < 0) ++e.second;
+        }
+        std::printf("S2-B cover    %-20s uncovered vertices by region:", schema.name.c_str());
+        for (const auto& [name, e] : by_region)
+            if (e.second * 20 >= e.first && e.second > 0) std::printf(" %s %zu/%zu", name.c_str(), e.second, e.first);
+        std::printf("\n");
+    }
     const double coverage = 1.0 - static_cast<double>(unmatched) / static_cast<double>(rig.rest_positions.size());
     std::printf("S2-B cover    %-20s %.1f%% of mesh vertices are represented by a voxel within one voxel size\n", schema.name.c_str(), 100.0 * coverage);
     quality(coverage >= 0.85, schema.name + ": at least 85% of the skin vertices must be represented by the voxel body");

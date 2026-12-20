@@ -19,7 +19,7 @@
 
 namespace sarx {
 
-enum class ControlMode : std::uint8_t { Stand, Walk, Stopping, Reach, SingleSupport, Falling, Down };
+enum class ControlMode : std::uint8_t { Stand, Walk, Stopping, Reach, SingleSupport, Falling, Down, Recovering };
 [[nodiscard]] const char* control_mode_name(ControlMode m);
 
 enum class IntentKind : std::uint8_t { Stand, Walk, Reach };
@@ -40,6 +40,22 @@ struct ControllerConfig {
     double step_length{0.36};        // m, foot-to-foot at touchdown
     double single_support_time{0.46};
     double double_support_time{0.32};
+    double heel_margin{0.02};
+    // SARX-4R6 fall recovery: after the body settles on the ground the
+    // controller assesses whether it can get up and, if so, re-acquires the
+    // rig and plays a gather (lying -> squat) and rise (squat -> stand).
+    bool recover{true};
+    double settle_speed{0.15};       // m/s, fastest voxel of the main body
+    double settle_hold{0.5};         // s below settle_speed before assessing
+    double settle_timeout{6.0};      // s after the fall; not settled by then = stay down
+    double gather_time{1.6};         // s
+    double rise_time{1.4};           // s
+    double reacquire_blend{0.35};    // s, physical -> skinned blend at re-acquisition
+    std::vector<double> squat_depths{0.45, 0.35, 0.25, 0.18, 0.12};  // crouch as a fraction of leg reach, deepest first
+    double max_foot_tilt{0.15};      // rad, foot pitch allowed in the squat (sole stays on the ground)
+    std::vector<double> recover_weak_shares{0.5, 0.35, 0.2};  // body-weight share tried on the weaker leg
+        bool predictive{true};           // short-horizon candidate rollouts after a damage replan (needs an owner that runs them)
+    double predict_horizon{3.0};     // s simulated per candidate        // m, root kept this far ahead of the stance heel after weight transfer
     double clearance{0.06};          // m swing apex
     double lateral_shift{0.45};      // 1 = pelvis fully over the stance foot
     double stand_crouch{0.012};      // m
@@ -100,6 +116,9 @@ public:
                        CapabilityThresholds thresholds = {}, MotorConfig motor = {});
 
     void set_intent(const Intent& intent);
+    // External knock-down (a shove): the controller gives up balance, the rig is
+    // released and the given velocity change is applied to the whole body.
+    void knockdown(const std::string& reason, const Vec3& velocity_change);
     // Plans, advances the motors by dt and writes the pose target into the
     // runtime (call runtime.step(dt) afterwards).
     void update(double dt);
@@ -124,6 +143,29 @@ public:
     [[nodiscard]] ReachCheck check_reach(int chain, const Vec3& target, double payload, double margin) const;
     // Planned stride scale with `chain` as the stance leg (0 = cannot bear).
     [[nodiscard]] double plan_stride(int chain, std::string* why = nullptr, double* stiffness = nullptr) const;
+
+    // ---- predictive adaptation (SARX-4R5) ---------------------------------
+    // After a damage replan the reactive plan is only a static estimate. The
+    // owner of the simulation (Scenario) may evaluate a small set of gait
+    // candidates by short-horizon rollouts on copies of the full state and
+    // commit the best one with apply_candidate().
+    struct GaitCandidate {
+        std::string label;
+        std::vector<double> leg_scale;  // per chain index (legs only)
+        std::vector<double> leg_stiff;
+        bool stop{false};               // come to a stand instead of walking on
+    };
+    [[nodiscard]] bool prediction_pending() const { return predict_pending_; }
+    // Planted-foot drift beyond half the shortest sole length = support lost.
+    [[nodiscard]] double support_drift_limit() const;
+    [[nodiscard]] std::vector<GaitCandidate> gait_candidates() const;
+    void apply_candidate(const GaitCandidate& c, const std::string& detail);
+    void clear_prediction() { predict_pending_ = false; }
+    // Fall recovery state (Down -> Recovering -> Stand, or stays Down with a reason).
+    [[nodiscard]] bool recovery_decided() const { return recovery_decided_; }
+    [[nodiscard]] const std::string& recovery_outcome() const { return recovery_outcome_; }
+    // Re-points a copied controller at the copies of its body and binding.
+    void rebind(const BoundAnatomy& bound, AnatomicalRuntime& runtime) { bound_ = &bound; runtime_ = &runtime; }
 
 private:
     struct Foot {
@@ -171,6 +213,33 @@ private:
 
     std::vector<int> legs_, arms_;
     std::vector<Sole> soles_;
+    bool predict_pending_{false};
+    // ---- recovery (src/recovery.cpp) ----
+    struct Recovery {
+        int phase{0};  // 1 gather, 2 rise
+        double t{};
+        std::vector<JointTransform> start;  // measured, rest->current
+        std::vector<JointTransform> squat;  // motor squat pose at `squat_root`
+        std::vector<double> squat_angles;
+        MotorRoot squat_root;
+        Vec3 com{};                          // measured centre of mass (horizontal kept)
+        Vec3 shift0{};                       // ground/COM fit of the measured pose (phased in)
+        Vec3 shift{};                        // ground/COM shift applied to the squat pose at the end of gather
+        std::vector<Vec3> feet;
+        double yaw{};
+        double depth{};
+    };
+    Recovery rec_;
+    bool recovery_decided_{false};
+    std::string recovery_outcome_;
+    double down_time_{}, settled_time_{};
+    std::vector<int> joint_order_;
+    void update_down(double dt);
+    bool assess_recovery(std::string& why);
+    void update_recovery(double dt);
+    bool level_foot_ik(int chain, const Vec3& foot, const MotorRoot& root, std::vector<double>& angles, double* tilt = nullptr) const;
+    [[nodiscard]] std::vector<JointTransform> gather_pose(double u) const;
+    [[nodiscard]] std::vector<JointTransform> ground_fit(std::vector<JointTransform> pose, Vec3* shift_out);
     std::vector<Foot> feet_;            // per chain index (unused for arms)
     std::vector<double> plan_;          // planned DOF angles (IK warm start)
     std::vector<double> neutral_;

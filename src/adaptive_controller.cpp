@@ -30,6 +30,7 @@ const char* control_mode_name(ControlMode m) {
     case ControlMode::SingleSupport: return "single_support";
     case ControlMode::Falling: return "falling";
     case ControlMode::Down: return "down";
+    case ControlMode::Recovering: return "recovering";
     }
     return "?";
 }
@@ -73,6 +74,7 @@ AdaptiveController::AdaptiveController(const BoundAnatomy& bound, AnatomicalRunt
             so.min_z = std::min(so.min_z, p.z - half); so.max_z = std::max(so.max_z, p.z + half);
         }
         soles_[static_cast<std::size_t>(c)] = so;
+        if (std::getenv("SARX_BAL_DEBUG")) std::fprintf(stderr, "sole %d x[%.3f %.3f] z[%.3f %.3f] contact=(%.3f %.3f %.3f) root=(%.3f %.3f %.3f)\n", c, so.min_x, so.max_x, so.min_z, so.max_z, at.x, at.y, at.z, motor_.root_rest().x, motor_.root_rest().y, motor_.root_rest().z);
     }
     // The shoulder DOF that moves the hand fore-aft at the neutral posture.
     arm_swing_dof_.assign(motor_.chain_count(), -1);
@@ -180,7 +182,7 @@ double AdaptiveController::plan_stride(int chain, std::string* why, double* stif
     for (const double scale : config_.stride_scales) {
         const double stride = scale * config_.step_length;
         for (const double k : {1.0, 0.5, 0.0}) {
-            double worst = 0.0;
+            double worst = 0.0, ik_error = 0.0;
             bool solved = true;
             for (const double f : {-0.3 * stride, 0.0, 0.5 * stride}) {
                 MotorRoot root;
@@ -192,13 +194,24 @@ double AdaptiveController::plan_stride(int chain, std::string* why, double* stif
                 const auto ik = motor_.solve_ik(chain, foot, root, a, true, {48, config_.leg_ik.tolerance, config_.leg_ik.damping, config_.leg_ik.max_step},
                                                 {twist_dof(chain)});
                 solved = solved && ik.converged;
+                if (!ik.converged) ik_error = std::max(ik_error, ik.error);
                 worst = std::max(worst, motor_.static_utilisation(chain, a, root, {{chain, foot, 1.0}}, &limiting));
             }
             if (solved && worst <= 1.0 / config_.commit_margin) {
                 if (stiffness) *stiffness = k;
                 return scale;
             }
-            last = limiting + (std::isfinite(worst) ? fmt(" needs %.0f%% of its budget", 100.0 * worst) : std::string(" has no torque in the needed direction"));
+            if (!solved) {
+                // The posture itself is unreachable: say so instead of
+                // reporting a torque budget that was never the limit.
+                std::size_t passive = 0;
+                for (const int d : motor_.chain_dofs(chain)) passive += motor_.dof(d).passive ? 1u : 0u;
+                last = fmt("foot placement unreachable (IK error %.3f m", ik_error)
+                    + (passive > 0 ? fmt(", %d of %d joint axes have no modelled actuator)", static_cast<int>(passive), static_cast<int>(motor_.chain_dofs(chain).size()))
+                                   : std::string(")"));
+            } else {
+                last = limiting + (std::isfinite(worst) ? fmt(" needs %.0f%% of its budget", 100.0 * worst) : std::string(" has no torque in the needed direction"));
+            }
         }
     }
     if (why) *why = motor_.chain_name(chain) + " cannot hold single support: " + last;
@@ -245,6 +258,64 @@ void AdaptiveController::refresh_capability(bool force) {
         detail += fmt("stand crouch %.3f m", motor_.root_rest().y - stand_height_);
     }
     log("replan", detail);
+    if ((status_.mode == ControlMode::Walk || status_.mode == ControlMode::Stopping) && phase_ == Phase::Single) retarget_step();
+    if (config_.adapt && config_.predictive && status_.mode == ControlMode::Walk) predict_pending_ = true;
+}
+
+std::vector<AdaptiveController::GaitCandidate> AdaptiveController::gait_candidates() const {
+    // Fixed candidate family around the reactive plan: the reactive plan
+    // itself, every listed stride scale at the reactive knee reserve, every
+    // knee reserve at the reactive stride, the unadapted gait, and stopping.
+    std::vector<GaitCandidate> out;
+    auto push = [&](const std::string& label, int leg, double scale, double k, bool stop) {
+        GaitCandidate c;
+        c.label = label;
+        c.leg_scale = status_.leg_scale;
+        c.leg_stiff = leg_stiff_;
+        if (leg >= 0) {
+            c.leg_scale[static_cast<std::size_t>(leg)] = scale;
+            c.leg_stiff[static_cast<std::size_t>(leg)] = k;
+        }
+        c.stop = stop;
+        for (const GaitCandidate& o : out)
+            if (o.leg_scale == c.leg_scale && o.leg_stiff == c.leg_stiff && o.stop == c.stop) return;
+        out.push_back(std::move(c));
+    };
+    push("reactive", -1, 0.0, 0.0, false);
+    // The most impaired leg is the one the candidates vary.
+    int leg = -1;
+    for (const int c : legs_)
+        if (leg < 0 || status_.leg_scale[static_cast<std::size_t>(c)] + leg_stiff_[static_cast<std::size_t>(c)]
+                           < status_.leg_scale[static_cast<std::size_t>(leg)] + leg_stiff_[static_cast<std::size_t>(leg)]) leg = c;
+    if (leg < 0 || status_.leg_scale[static_cast<std::size_t>(leg)] <= 0.0) return out;
+    const double s0 = status_.leg_scale[static_cast<std::size_t>(leg)], k0 = leg_stiff_[static_cast<std::size_t>(leg)];
+    for (const double sc : config_.stride_scales) push(fmt("stride %.2f", sc) + fmt(" knee %.1f", k0), leg, sc, k0, false);
+    for (const double k : {1.0, 0.5, 0.0}) push(fmt("stride %.2f", s0) + fmt(" knee %.1f", k), leg, s0, k, false);
+    push("unadapted", leg, 1.0, 1.0, false);
+    push("stop", -1, 0.0, 0.0, true);
+    return out;
+}
+
+double AdaptiveController::support_drift_limit() const {
+    double len = 1e9;
+    for (const int c : legs_) {
+        const Sole& so = soles_[static_cast<std::size_t>(c)];
+        len = std::min(len, std::max(so.max_x - so.min_x, so.max_z - so.min_z));
+    }
+    return 0.5 * len;
+}
+
+void AdaptiveController::apply_candidate(const GaitCandidate& c, const std::string& detail) {
+    predict_pending_ = false;
+    for (const int l : legs_) {
+        status_.leg_scale[static_cast<std::size_t>(l)] = c.leg_scale[static_cast<std::size_t>(l)];
+        leg_stiff_[static_cast<std::size_t>(l)] = c.leg_stiff[static_cast<std::size_t>(l)];
+    }
+    if (c.stop) {
+        intent_.kind = IntentKind::Stand;
+        if (status_.mode == ControlMode::Walk) set_mode(ControlMode::Stopping, "predicted: stopping is the only safe option");
+    }
+    if (!detail.empty()) log("predict", detail);
     if ((status_.mode == ControlMode::Walk || status_.mode == ControlMode::Stopping) && phase_ == Phase::Single) retarget_step();
 }
 
@@ -477,7 +548,17 @@ void AdaptiveController::update_walk(double dt) {
     const Vec3 fwd = rotate(yq, bound_->schema.forward);
     const Vec3 home = rotate(yq, flat(motor_.contact_rest(stance_) - motor_.root_rest()));
     root_from_ = root_des_;
-    root_to_ = feet_[static_cast<std::size_t>(stance_)].point - home * (1.0 - config_.lateral_shift) - fwd * (0.3 * step_stride_);
+    // Trail the new stance foot by 0.3 stride, but never so far that the root
+    // leaves the sole behind the heel: the rest root-over-contact offset plus
+    // the heel extent bounds the back-off (rigs differ in where the contact
+    // point sits on the foot).
+    const Sole& so = soles_[static_cast<std::size_t>(stance_)];
+    const double ahead = dot(flat(motor_.root_rest() - motor_.contact_rest(stance_)), bound_->schema.forward);
+    double heel = 0.0;  // distance of the sole's rear edge behind the contact point (rest frame)
+    for (const double x : {so.min_x, so.max_x})
+        for (const double z : {so.min_z, so.max_z}) heel = std::max(heel, -dot(Vec3{x, 0.0, z}, bound_->schema.forward));
+    const double backoff = std::clamp(ahead + heel - config_.heel_margin, 0.0, 0.3 * step_stride_);
+    root_to_ = feet_[static_cast<std::size_t>(stance_)].point - home * (1.0 - config_.lateral_shift) - fwd * backoff;
     root_to_.y = root_des_.y;
     status_.stance_chain = stance_;
     status_.swing_chain = -1;
@@ -597,6 +678,13 @@ void AdaptiveController::monitor(double dt) {
         add_sole(swing_, swing_to_, yaw_);
     const std::vector<Vec3>& pts = hull;
     status_.balance_margin = support_margin(com, hull);
+    static const bool bal_debug = std::getenv("SARX_BAL_DEBUG") != nullptr;
+    if (bal_debug && status_.balance_margin < -0.05) {
+        double x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9;
+        for (const auto& p : hull) { x0 = std::min(x0, p.x); x1 = std::max(x1, p.x); z0 = std::min(z0, p.z); z1 = std::max(z1, p.z); }
+        std::fprintf(stderr, "bal t=%.3f margin=%.3f com=(%.3f %.3f) hull x[%.3f %.3f] z[%.3f %.3f] planted=%zu stepping=%d phase=%d swing=%d bearing=%d yaw=%.2f\n",
+                     time_, status_.balance_margin, com.x, com.z, x0, x1, z0, z1, planted, stepping ? 1 : 0, static_cast<int>(phase_), swing_, swing_ >= 0 ? (leg_bearing(swing_) ? 1 : 0) : -1, yaw_);
+    }
     const double ground = motor_.contact_rest(legs_.front()).y;
     status_.root_height_ratio = (root.position.y - ground) / (nominal_height_ - ground);
     const Vec3 delta = flat(root.position - last_root_);
@@ -605,7 +693,13 @@ void AdaptiveController::monitor(double dt) {
     last_root_ = root.position;
     for (const int c : legs_) {
         const Foot& f = feet_[static_cast<std::size_t>(c)];
-        if (f.planted && f.share > 0.5) status_.foot_slip = std::max(status_.foot_slip, length(motor_.contact(c) - f.point));
+        if (f.planted && f.share > 0.5) {
+            const Vec3 d = motor_.contact(c) - f.point;
+            static const bool slip_debug = std::getenv("SARX_SLIP_DEBUG") != nullptr;
+            if (slip_debug && length(d) > 0.02)
+                std::fprintf(stderr, "slip t=%.3f %s d=(%.3f %.3f %.3f) share=%.2f phase=%d stance=%d swing=%d yaw=%.2f footyaw=%.2f\n", time_, motor_.chain_name(c).c_str(), d.x, d.y, d.z, f.share, static_cast<int>(phase_), stance_, swing_, yaw_, f.yaw);
+            status_.foot_slip = std::max(status_.foot_slip, length(d));
+        }
     }
     if (pts.empty()) { fall("no supporting contact"); return; }
     outside_time_ = status_.balance_margin < config_.balance_margin ? outside_time_ + dt : 0.0;
@@ -624,7 +718,8 @@ void AdaptiveController::monitor(double dt) {
 
 void AdaptiveController::update(double dt) {
     time_ += dt;
-    if (status_.mode == ControlMode::Down) return;
+    if (status_.mode == ControlMode::Down) { update_down(dt); return; }
+    if (status_.mode == ControlMode::Recovering) { update_recovery(dt); return; }
     if (status_.mode == ControlMode::Falling) {
         fall_time_ += dt;
         if (fall_time_ >= config_.fall_settle_time) set_mode(ControlMode::Down, status_.reason);
@@ -642,7 +737,8 @@ void AdaptiveController::update(double dt) {
         const bool walking = status_.mode == ControlMode::Walk || status_.mode == ControlMode::Stopping;
         const bool was_swing = walking && phase_ == Phase::Single && c == swing_;
         const bool gone = !leg_usable(c);
-        std::string why = motor_.chain_name(c) + " lost (" + snapshot_.chains[static_cast<std::size_t>(c)].reason + ")";
+        const ChainCapability& cc = snapshot_.chains[static_cast<std::size_t>(c)];
+        std::string why = motor_.chain_name(c) + (cc.status == CapabilityStatus::Unknown ? " not drivable (" : " lost (") + cc.reason + ")";
         if (!gone) {
             (void)plan_stride(c, &why);
             // A weak leg that is carrying the body mid-stride cannot be

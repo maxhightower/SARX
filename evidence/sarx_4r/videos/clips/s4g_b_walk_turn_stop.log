@@ -1,0 +1,19 @@
+{
+  "name": "s4g_b_walk_turn_stop",
+  "frames": 480,
+  "voxels": 5628,
+  "final_mode": "stand",
+  "final_reason": "stopped",
+  "action_result": "",
+  "distance": 2.65742638,
+  "foot_slip_max": 0.0318360669,
+  "replans": 0,
+  "state_digest": "d516160ee18c22d5",
+  "timing": {
+    "control_ms_median": 0.0375410002,
+    "control_ms_p95": 0.0751869995,
+    "physics_ms_median": 1.265893,
+    "physics_ms_p95": 10.952836
+  }
+}
+

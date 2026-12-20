@@ -1,0 +1,6 @@
+SARX-4R video 4: 500 J and 700 J knee injury, adaptive vs ablation (S4-B, R5)
+
+Left: adaptive controller.  Right: adaptation disabled (ablation).
+S4-B original criterion: 27/27 checks pass.
+PENDING_USER_REVIEW
+source 2e29d52

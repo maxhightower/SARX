@@ -1,11 +1,13 @@
 #include "sarx/rig_binding.hpp"
 
+#include <cstdlib>
 #include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
 #include <limits>
 #include <map>
+#include <set>
 #include <numeric>
 #include <unordered_map>
 
@@ -663,6 +665,78 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
                 cells.push_back({x + grid.lo[0], y + grid.lo[1], z + grid.lo[2]});
             }
     rep.mesh.axis_disagreement = any > 0 ? static_cast<double>(disagree) / static_cast<double>(any) : 0.0;
+    // Thin-feature completion (SARX-4R2/R3): skin that no voxel represents
+    // (no centre within one voxel size: fingers and toes thinner than the
+    // lattice, a whole hand at 5 cm) gets the cell that contains it. The
+    // largest-component rule below still drops anything that does not join
+    // the body. Deterministic in vertex order.
+    static const bool cover_thin = std::getenv("SARX_BIND_NO_COVER") == nullptr;
+    if (cover_thin) {
+        // Grown outward from the body in rounds: a round adds every empty
+        // cell that holds unrepresented skin and shares a face with a voxel.
+        // The result does not depend on vertex order and is face-connected.
+        // Only in regions that are genuinely thinner than the lattice: at
+        // least a quarter of the region's skin is unrepresented (Quaternius
+        // hands at 2.5 cm: 67%; its feet: 11%, scattered surface misses
+        // whose grown single voxels flapped at rest, SARX-4R2).
+        auto vertex_region = [&](std::size_t i) {
+            int top = 0;
+            for (int k = 1; k < 4; ++k)
+                if (rig.vertex_weights[i][static_cast<std::size_t>(k)] > rig.vertex_weights[i][static_cast<std::size_t>(top)]) top = k;
+            const std::uint16_t r = out.joint_region[rig.vertex_joints[i][static_cast<std::size_t>(top)]];
+            return r == kNoRegion ? out.joint_region[static_cast<std::size_t>(root)] : r;
+        };
+        auto represented = [&](const Vec3& p) {
+            const auto c0 = grid.cell_of(p);
+            for (int dz = -1; dz <= 1; ++dz)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        const std::array<int, 3> cc{c0[0] + dx, c0[1] + dy, c0[2] + dz};
+                        if (grid.at(cc) >= 0 && length(grid.center(cc) - p) <= h) return true;
+                    }
+            return false;
+        };
+        std::vector<std::size_t> reg_total(out.region_names.size(), 0), reg_missing(out.region_names.size(), 0);
+        for (std::size_t i = 0; i < rig.rest_positions.size(); ++i) {
+            const auto r = vertex_region(i);
+            ++reg_total[r];
+            if (!represented(rig.rest_positions[i])) ++reg_missing[r];
+        }
+        std::vector<std::uint8_t> thin_region(out.region_names.size(), 0);
+        for (std::size_t r = 0; r < thin_region.size(); ++r) thin_region[r] = reg_total[r] > 0 && reg_missing[r] * 4 >= reg_total[r];
+        std::size_t added = 0;
+        const int nbf[6][3] = {{1, 0, 0}, {-1, 0, 0}, {0, 1, 0}, {0, -1, 0}, {0, 0, 1}, {0, 0, -1}};
+        for (int round = 0; round < 64; ++round) {
+            std::set<std::array<int, 3>> grow;
+            for (std::size_t i = 0; i < rig.rest_positions.size(); ++i) {
+                if (!thin_region[vertex_region(i)]) continue;
+                const Vec3 p = rig.rest_positions[i];
+                const auto c0 = grid.cell_of(p);
+                if (grid.at(c0) >= 0) continue;
+                bool covered = false;
+                for (int dz = -1; dz <= 1 && !covered; ++dz)
+                    for (int dy = -1; dy <= 1 && !covered; ++dy)
+                        for (int dx = -1; dx <= 1 && !covered; ++dx) {
+                            const std::array<int, 3> cc{c0[0] + dx, c0[1] + dy, c0[2] + dz};
+                            if (grid.at(cc) < 0) continue;
+                            covered = length(grid.center(cc) - p) <= h;
+                        }
+                if (covered) continue;
+                const int x = c0[0] - grid.lo[0], y = c0[1] - grid.lo[1], z = c0[2] - grid.lo[2];
+                if (x < 0 || y < 0 || z < 0 || x >= grid.dim[0] || y >= grid.dim[1] || z >= grid.dim[2]) continue;
+                bool adjacent = false;
+                for (const auto& d : nbf) adjacent = adjacent || grid.at(c0[0] + d[0], c0[1] + d[1], c0[2] + d[2]) >= 0;
+                if (adjacent) grow.insert(c0);
+            }
+            if (grow.empty()) break;
+            for (const auto& c : grow) {
+                grid.cell[flat(c[0] - grid.lo[0], c[1] - grid.lo[1], c[2] - grid.lo[2])] = static_cast<std::int32_t>(cells.size());
+                cells.push_back(c);
+                ++added;
+            }
+        }
+        rep.thin_feature_voxels = added;
+    }
     // Keep the largest face-connected component: sub-voxel features (finger
     // tips, hair cards) otherwise become loose fragments that no bone owns.
     {
@@ -727,6 +801,20 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         for (const auto& d : nb6)
             if (grid.at(cells[v][0] + d[0], cells[v][1] + d[1], cells[v][2] + d[2]) < 0) surface[v] = 1;
 
+    std::vector<double> tris_area(tris.size());
+    for (std::size_t i = 0; i < tris.size(); ++i) tris_area[i] = 0.5 * length(cross(tris[i].b - tris[i].a, tris[i].c - tris[i].a)) + 1e-12;
+    // Limb of every joint: the chain whose first articulation is at or above it.
+    std::vector<int> joint_limb(rig.joints.size(), -1);
+    for (std::size_t c = 0; c < schema.chains.size(); ++c) {
+        if (schema.chains[c].articulations.empty()) continue;
+        int base = -1;
+        for (std::size_t ai = 0; ai < schema.articulations.size(); ++ai)
+            if (schema.articulations[ai].name == schema.chains[c].articulations.front()) base = rig.find_joint(schema.articulations[ai].joint);
+        if (base < 0) continue;
+        for (std::size_t j = 0; j < rig.joints.size(); ++j)
+            if (static_cast<int>(j) == base || rig.is_descendant(static_cast<int>(j), base)) joint_limb[j] = static_cast<int>(c);
+    }
+    static const int weight_mode = std::getenv("SARX_BIND_WEIGHT_MODE") ? std::atoi(std::getenv("SARX_BIND_WEIGHT_MODE")) : 2;
     for (std::size_t v = 0; v < nv; ++v) {
         const Vec3 c = grid.center(cells[v]);
         tg.query(tris, c, 1.5 * h, hits, stamp, static_cast<std::uint32_t>(v + 1));
@@ -739,22 +827,53 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
             ++rep.voxels_without_visible_surface;
         }
         out.voxel_depth[v] = static_cast<float>(hits.front().dist);
-        const Tri& t = tris[chosen->tri];
-        std::array<std::pair<std::uint16_t, double>, 12> acc{};
+        // Weights are the authored weight field restricted to the voxel: the
+        // kernel-weighted mean over the visible skin within one voxel size of
+        // the centre (SARX-4R2). A single nearest surface point, the SARX-2
+        // rule, gives a hand voxel the weights of whichever finger happens to
+        // be closest. Voxels deeper than one voxel size keep the nearest
+        // visible point.
+        std::vector<std::pair<std::uint16_t, double>> acc;
         std::size_t used = 0;
-        const std::uint32_t vi[3] = {t.ia, t.ib, t.ic};
-        const double bw[3] = {chosen->u, chosen->v, chosen->w};
-        for (int corner = 0; corner < 3; ++corner)
-            for (int k = 0; k < 4; ++k) {
-                const double w = bw[corner] * rig.vertex_weights[vi[corner]][static_cast<std::size_t>(k)];
-                if (w <= 0.0) continue;
-                const std::uint16_t j = rig.vertex_joints[vi[corner]][static_cast<std::size_t>(k)];
-                std::size_t slot = 0;
-                for (; slot < used; ++slot)
-                    if (acc[slot].first == j) break;
-                if (slot == used) acc[used++] = {j, 0.0};
-                acc[slot].second += w;
+        auto add_hit = [&](const TriGrid::Hit& hit, double scale) {
+            const Tri& t = tris[hit.tri];
+            const std::uint32_t vi[3] = {t.ia, t.ib, t.ic};
+            const double bw[3] = {hit.u, hit.v, hit.w};
+            for (int corner = 0; corner < 3; ++corner)
+                for (int k = 0; k < 4; ++k) {
+                    const double w = scale * bw[corner] * rig.vertex_weights[vi[corner]][static_cast<std::size_t>(k)];
+                    if (w <= 0.0) continue;
+                    const std::uint16_t j = rig.vertex_joints[vi[corner]][static_cast<std::size_t>(k)];
+                    std::size_t slot = 0;
+                    for (; slot < used; ++slot)
+                        if (acc[slot].first == j) break;
+                    if (slot == used) { acc.push_back({j, 0.0}); ++used; }
+                    acc[slot].second += w;
+                }
+        };
+        const double reach = h;
+        if (weight_mode == 0 || chosen->dist >= reach) {
+            add_hit(*chosen, 1.0);
+        } else {
+            for (const auto& hit : hits) {
+                if (hit.dist >= reach) break;
+                if (&hit != chosen && !grid.visible(c, hit.point, 0.9 * h)) continue;
+                const double k = 1.0 - hit.dist / reach;
+                add_hit(hit, k * k * tris_area[hit.tri]);
             }
+            if (used == 0) add_hit(*chosen, 1.0);
+        }
+        // A voxel of one limb is not driven by another limb's bones: where the
+        // dominant joint belongs to a limb, weight on other limbs is dropped.
+        if (used > 0) {
+            std::size_t top = 0;
+            for (std::size_t k = 1; k < used; ++k)
+                if (acc[k].second > acc[top].second || (acc[k].second == acc[top].second && acc[k].first < acc[top].first)) top = k;
+            const int own = joint_limb[acc[top].first];
+            if (own >= 0)
+                for (std::size_t k = 0; k < used; ++k)
+                    if (joint_limb[acc[k].first] >= 0 && joint_limb[acc[k].first] != own) acc[k].second = 0.0;
+        }
         std::sort(acc.begin(), acc.begin() + static_cast<std::ptrdiff_t>(used), [](const auto& a, const auto& b) {
             return a.second != b.second ? a.second > b.second : a.first < b.first;
         });
@@ -764,6 +883,66 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         for (std::size_t k = 0; k < used; ++k) {
             vjoints[v][k] = acc[k].first;
             vweights[v][k] = static_cast<float>(acc[k].second / sum);
+        }
+    }
+    if (weight_mode >= 2) {
+        // Second pass: every skin vertex is owned by one voxel (the nearest
+        // centre within one voxel size, preferring a voxel whose dominant
+        // joint influences the vertex, so touching body parts do not trade
+        // skin); a voxel that owns skin carries the area-weighted mean of the
+        // authored weights of that skin.
+        std::vector<double> vertex_area(rig.rest_positions.size(), 0.0);
+        for (std::size_t i = 0; i < tris.size(); ++i) {
+            vertex_area[tris[i].ia] += tris_area[i] / 3.0;
+            vertex_area[tris[i].ib] += tris_area[i] / 3.0;
+            vertex_area[tris[i].ic] += tris_area[i] / 3.0;
+        }
+        std::vector<std::map<std::uint16_t, double>> owned(nv);
+        for (std::size_t i = 0; i < rig.rest_positions.size(); ++i) {
+            if (vertex_area[i] <= 0.0) continue;
+            const Vec3 p = rig.rest_positions[i];
+            const auto c0 = grid.cell_of(p);
+            double best = 1e300;
+            std::int32_t owner = -1;
+            for (int dz = -1; dz <= 1; ++dz)
+                for (int dy = -1; dy <= 1; ++dy)
+                    for (int dx = -1; dx <= 1; ++dx) {
+                        const std::array<int, 3> cc{c0[0] + dx, c0[1] + dy, c0[2] + dz};
+                        const std::int32_t v = grid.at(cc[0], cc[1], cc[2]);
+                        if (v < 0) continue;
+                        double d = length(grid.center(cc) - p);
+                        if (d > h) continue;
+                        bool influenced = false;
+                        for (int k = 0; k < 4; ++k)
+                            influenced = influenced || (rig.vertex_weights[i][static_cast<std::size_t>(k)] > 0.0f
+                                && rig.vertex_joints[i][static_cast<std::size_t>(k)] == vjoints[static_cast<std::size_t>(v)][0]);
+                        if (!influenced) d += 10.0;
+                        if (d < best) { best = d; owner = v; }
+                    }
+            if (owner < 0) continue;
+            for (int k = 0; k < 4; ++k)
+                if (rig.vertex_weights[i][static_cast<std::size_t>(k)] > 0.0f)
+                    owned[static_cast<std::size_t>(owner)][rig.vertex_joints[i][static_cast<std::size_t>(k)]] += vertex_area[i] * rig.vertex_weights[i][static_cast<std::size_t>(k)];
+        }
+        for (std::size_t v = 0; v < nv; ++v) {
+            if (owned[v].empty()) continue;
+            std::vector<std::pair<std::uint16_t, double>> acc(owned[v].begin(), owned[v].end());
+            std::sort(acc.begin(), acc.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+            // Authored blend weights are kept as authored here (an earlier
+            // variant dropped other-limb weight and cost the inner thighs
+            // 1-2 mm p95; the >25% foreign-limb gate holds without it).
+            std::sort(acc.begin(), acc.end(), [](const auto& a, const auto& b) { return a.second != b.second ? a.second > b.second : a.first < b.first; });
+            const std::size_t used = std::min<std::size_t>(acc.size(), 4);
+            double sum = 0.0;
+            for (std::size_t k = 0; k < used; ++k) sum += acc[k].second;
+            if (sum <= 0.0) continue;
+            vjoints[v] = {kNoJoint, kNoJoint, kNoJoint, kNoJoint};
+            vweights[v] = {0, 0, 0, 0};
+            for (std::size_t k = 0; k < used; ++k) {
+                if (acc[k].second <= 0.0) break;
+                vjoints[v][k] = acc[k].first;
+                vweights[v][k] = static_cast<float>(acc[k].second / sum);
+            }
         }
     }
 
@@ -1100,6 +1279,17 @@ BoundAnatomy bind_rig_anatomy(const RigAsset& rig, const AnatomySchema& schema) 
         }
         out.articulations.push_back(std::move(ba));
     }
+
+    // Skeleton description for the articulated solver (SARX-4R1): hierarchy,
+    // rest pivots and the authored passive range of every articulation.
+    desc.joint_parents.resize(rig.joints.size());
+    desc.joint_rest_positions.resize(rig.joints.size());
+    for (std::size_t jn = 0; jn < rig.joints.size(); ++jn) {
+        desc.joint_parents[jn] = rig.joints[jn].parent;
+        desc.joint_rest_positions[jn] = rig.rest_joint_position(static_cast<int>(jn));
+    }
+    for (const auto& a : out.articulations)
+        for (const auto& d : a.dofs) desc.joint_limits.push_back({static_cast<std::uint16_t>(a.joint), d.axis, d.min_angle, d.max_angle});
     for (const SchemaChain& sc : schema.chains) {
         BoundChain bc;
         bc.name = sc.name;

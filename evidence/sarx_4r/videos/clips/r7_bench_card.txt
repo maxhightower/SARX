@@ -1,0 +1,23 @@
+SARX-4R video 7: runtime cost (R7)
+
+Clip: the overlay's 'physics' figure is the measured AnatomicalRuntime step of that frame:
+  animated walk -> fully dynamic fall -> asleep on the ground (fast path).
+
+Benchmark (evidence/sarx_4r/r7/after_core.tsv), ms per actor-step, 3 interleaved trials:
+state     actors      p50      p95      p99      max   target
+intact         1    0.697    1.004    1.377    1.792   < 0.2
+intact        10    0.621    0.974    1.670    3.833   < 0.2
+intact        50    0.624    0.831    1.134    3.259   < 0.2
+wounded        1    4.787    5.876    6.448    6.597   < 2
+wounded       10    4.994    6.167    7.310   13.397   < 2
+wounded       50    4.730    6.305    7.409   13.527   < 2
+dynamic        1   89.497  132.010  148.874  154.740   < 8
+dynamic       10  114.179  164.597  199.014  202.810   < 8
+dynamic       50  101.664  155.265  177.299  205.828   < 8
+sleeping       1    0.015    0.020    0.039    0.079   < 0.1
+sleeping      10    0.015    0.026    0.035    0.123   < 0.1
+sleeping      50    0.015    0.024    0.045    0.137   < 0.1
+
+Only 'sleeping' meets its stretch target. R7 verdict: PARTIAL.
+PENDING_USER_REVIEW
+source 2e29d52

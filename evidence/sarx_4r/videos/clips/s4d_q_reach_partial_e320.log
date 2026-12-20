@@ -1,0 +1,19 @@
+{
+  "name": "s4d_q_reach_partial_e320",
+  "frames": 330,
+  "voxels": 5484,
+  "final_mode": "stand",
+  "final_reason": "reach complete",
+  "action_result": "reached:left_arm",
+  "distance": 0.0254023841,
+  "foot_slip_max": 0,
+  "replans": 1,
+  "state_digest": "da36ac1c160c1409",
+  "timing": {
+    "control_ms_median": 0.0451669991,
+    "control_ms_p95": 0.131618001,
+    "physics_ms_median": 3.181931,
+    "physics_ms_p95": 10.827696
+  }
+}
+

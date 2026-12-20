@@ -108,20 +108,25 @@ static void overlay(AnatomyImage& img, const Scenario& sc, const ScenarioFrame& 
     std::snprintf(buf, sizeof buf, "MODE %-14s %s", control_mode_name(st.mode), st.reason.substr(0, 96).c_str());
     draw_text(img, 8, 36, buf, st.mode == ControlMode::Falling || st.mode == ControlMode::Down ? Rgb8{255, 120, 100} : Rgb8{140, 235, 150});
     // Capability panel.
-    const int px = w - 330;
+    const int px = w - 386;
     int rows = static_cast<int>(cap.chains.size()) + 3;
     for (const auto& a : cap.actuators) rows += a.status == CapabilityStatus::Degraded || a.status == CapabilityStatus::Invalid ? 1 : 0;
     rows = std::min(rows, 22);
-    draw_panel(img, px, 60, 326, 16 * rows + 8);
+    draw_panel(img, px, 60, 382, 16 * rows + 8);
     int y = 64;
     draw_text(img, px + 6, y, "CAPABILITY (derived from tissue)", {255, 255, 255});
     y += 16;
     for (std::size_t c = 0; c < cap.chains.size(); ++c) {
         const auto& ch = cap.chains[c];
-        std::snprintf(buf, sizeof buf, "%-10s %-8s sup %3.0f%% mot %3.0f%%", ch.name.c_str(), capability_status_name(ch.status), 100 * ch.support_capacity,
-                      100 * ch.motor_capacity);
+        // "unk N": directional actuators of the chain that are Unknown (zero
+        // torque, excluded from the motor figure), so a partial model is visible.
+        char unk[32] = "";
+        if (ch.unmodelled_actuators > 0) std::snprintf(unk, sizeof unk, " unk %zu", ch.unmodelled_actuators);
+        std::snprintf(buf, sizeof buf, "%-10s %-8s sup %3.0f%% mot %3.0f%%%s", ch.name.c_str(), capability_status_name(ch.status), 100 * ch.support_capacity,
+                      100 * ch.motor_capacity, unk);
         const Rgb8 col = ch.status == CapabilityStatus::Viable ? Rgb8{150, 230, 160}
-            : ch.status == CapabilityStatus::Degraded ? Rgb8{250, 210, 110} : Rgb8{255, 120, 100};
+            : ch.status == CapabilityStatus::Degraded ? Rgb8{250, 210, 110}
+            : ch.status == CapabilityStatus::Unknown ? Rgb8{170, 180, 255} : Rgb8{255, 120, 100};
         draw_text(img, px + 6, y, buf, col);
         y += 16;
     }
@@ -155,6 +160,7 @@ static int cmd_run(const std::vector<std::string>& args) {
     const bool video = arg_flag(args, "--video") && !out_dir.empty();
     const std::string view = arg_value(args, "--view", sc->document().string_or("view", "external"));
     const std::string sha = arg_value(args, "--sha", "unknown");
+    const bool skeleton = arg_flag(args, "--skeleton") || sc->document().find("skeleton") != nullptr;
     if (!out_dir.empty()) std::filesystem::create_directories(out_dir);
     const std::string stem = out_dir.empty() ? "" : out_dir + "/" + sc->name();
     AnatomyCamera cam;
@@ -205,6 +211,16 @@ static int cmd_run(const std::vector<std::string>& args) {
         if (f.mode != ControlMode::Falling && f.mode != ControlMode::Down) {
             frame.lines.push_back({{f.com.x, 0.002, f.com.z}, f.com, {240, 220, 90}, 1});
             frame.points.push_back({{f.com.x, 0.004, f.com.z}, {240, 220, 90}, 0.018});
+        }
+        if (skeleton) {
+            // Physical skeleton: fragment centres joined through the joint
+            // anchors each side carries (a visible gap is a separated joint).
+            for (const auto& l : sc->runtime().body_mut().skeleton_links()) {
+                frame.lines.push_back({l.parent_centre, l.parent_anchor, {255, 255, 255}, 2});
+                frame.lines.push_back({l.child_anchor, l.child_centre, {255, 255, 255}, 2});
+                frame.lines.push_back({l.parent_anchor, l.child_anchor, {255, 60, 60}, 3});
+                frame.points.push_back({l.parent_anchor, l.pivot ? Rgb8{255, 200, 60} : Rgb8{120, 200, 255}, 0.012});
+            }
         }
         if (sc->controller().intent().kind == IntentKind::Reach || f.reach >= 0)
             frame.points.push_back({sc->reach_target(), {90, 200, 255}, 0.03});

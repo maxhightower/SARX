@@ -1,0 +1,161 @@
+Test project /home/user/SARX/build
+      Start 10: sarx_s4_B
+      Start 15: sarx_s4_G
+      Start 17: sarx_s2b_skin_error_gate
+ 1/35 Test #17: sarx_s2b_skin_error_gate .......................***Failed    1.70 sec
+S2-A import   quaternius_humanoid  joints=66 tris=14318 voxels=5418 mass=97.6kg digest=08731ddf9f21ba07 open_edges=120 off_skeleton=0
+S2-B limbs    quaternius_humanoid  limb voxels with >25% weight on another limb=0 (any foreign weight: 252), bonds between different limbs=0, distal-segment bonds leaving the limb=0
+S2-B cover    quaternius_humanoid  80.5% of mesh vertices are represented by a voxel within one voxel size
+S2-B EXCEEDS  quaternius_humanoid: at least 85% of the skin vertices must be represented by the voxel body
+S2-B skin     quaternius_humanoid  rest  worst region RMS=0.0000 p95=0.0000 (right_hand) max=0.0000 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/walk/pelvis: RMS skin error 0.006358 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/walk/pelvis: max skin error 0.061176 m exceeds 2 h
+S2-B EXCEEDS  quaternius_humanoid/walk/left_hand: RMS skin error 0.007090 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/walk/left_hand: p95 skin error 0.015669 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/walk/right_hand: RMS skin error 0.007087 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/walk/right_hand: p95 skin error 0.015660 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/walk/left_thigh: max skin error 0.050848 m exceeds 2 h
+S2-B EXCEEDS  quaternius_humanoid/walk/right_thigh: max skin error 0.050938 m exceeds 2 h
+S2-B skin     quaternius_humanoid  walk  worst region RMS=0.0071 p95=0.0157 (left_hand) max=0.0612 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/idle/left_hand: RMS skin error 0.007073 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/idle/left_hand: p95 skin error 0.015518 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/idle/right_hand: RMS skin error 0.007083 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/idle/right_hand: p95 skin error 0.015518 m exceeds 0.5 h
+S2-B skin     quaternius_humanoid  idle  worst region RMS=0.0071 p95=0.0155 (right_hand) max=0.0432 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  quaternius_humanoid/upper/left_upper_arm: p95 skin error 0.013468 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/upper/left_hand: RMS skin error 0.007073 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/upper/left_hand: p95 skin error 0.015518 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_upper_arm: RMS skin error 0.006278 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_upper_arm: p95 skin error 0.013133 m exceeds 0.5 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_hand: RMS skin error 0.007106 m exceeds 0.25 h
+S2-B EXCEEDS  quaternius_humanoid/upper/right_hand: p95 skin error 0.015518 m exceeds 0.5 h
+S2-B skin     quaternius_humanoid  upper worst region RMS=0.0071 p95=0.0155 (right_hand) max=0.0402 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-C damage   quaternius_humanoid  partial: parted=1 islands=0 | complete: parted=44 islands=1 released=65
+S2-C loose    quaternius_humanoid  island 2: 65 voxels, speed at release 0.46 m/s, fell 0.876 m in 40 frames
+S2-A import   sarx_brawler         joints=26 tris=25516 voxels=5628 mass=104.7kg digest=b29f047be526759b open_edges=0 off_skeleton=0
+S2-B limbs    sarx_brawler         limb voxels with >25% weight on another limb=2 (any foreign weight: 48), bonds between different limbs=0, distal-segment bonds leaving the limb=0
+S2-B EXCEEDS  sarx_brawler: no limb voxel may be materially (>25%) weighted to a different limb
+S2-B cover    sarx_brawler         98.4% of mesh vertices are represented by a voxel within one voxel size
+S2-B skin     sarx_brawler         rest  worst region RMS=0.0000 p95=0.0000 (arm_upper_R) max=0.0000 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B skin     sarx_brawler         walk  worst region RMS=0.0014 p95=0.0034 (hips) max=0.0122 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B skin     sarx_brawler         idle  worst region RMS=0.0014 p95=0.0022 (arm_upper_L) max=0.0170 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-B EXCEEDS  sarx_brawler/upper/thorax: max skin error 0.075423 m exceeds 2 h
+S2-B skin     sarx_brawler         upper worst region RMS=0.0035 p95=0.0068 (arm_upper_R) max=0.0754 m   [h=0.025: limits 0.0063 / 0.0125 / 0.0500]
+S2-C damage   sarx_brawler         partial: parted=4 islands=0 | complete: parted=18 islands=1 released=166
+S2-C loose    sarx_brawler         island 2: 166 voxels, speed at release 0.58 m/s, fell 0.629 m in 40 frames
+S2-B GATE: FAIL (22 of 412 quality thresholds exceeded)
+
+      Start 14: sarx_s4_F
+ 2/35 Test #10: sarx_s4_B ......................................***Failed   19.89 sec
+S4-B s4b_q_knee_e500                  final=walk           dist=2.58 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e500_ablation         final=walk           dist=3.23 m slip=0.158 m replans=1 min_margin=-0.050 min_height=0.83 min_stride=1.00 fell=no result=''
+     reason: walking
+     left_knee_flexion- capacity after injury 0.446; distance after injury: adaptive 1.43 m, ablation 2.08 m
+FAIL: s4b_q_knee_e500: adaptive covers at least the ablation's distance
+S4-B s4b_q_knee_e700                  final=walk           dist=2.23 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.96 min_stride=0.45 fell=no result=''
+     reason: walking
+S4-B s4b_q_knee_e700_ablation         final=down           dist=1.70 m slip=0.005 m replans=1 min_margin=-0.034 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: left_hip_twist left_knee_flexion 
+     left_knee_flexion- capacity after injury 0.224; distance after injury: adaptive 1.08 m, ablation 0.55 m
+SARX-4 acceptance group B: 1 of 27 checks FAILED
+
+      Start 16: sarx_s4_H
+ 3/35 Test #14: sarx_s4_F ......................................   Passed   22.53 sec
+      Start 11: sarx_s4_C
+ 4/35 Test #11: sarx_s4_C ......................................   Passed   13.60 sec
+      Start  7: sarx_capability_tests
+ 5/35 Test  #7: sarx_capability_tests ..........................   Passed    3.14 sec
+      Start 28: sarx_real_character_voxel_thigh_smoke
+ 6/35 Test #28: sarx_real_character_voxel_thigh_smoke ..........   Passed    5.93 sec
+      Start 25: sarx_m2e1_whole-arm_substitution
+ 7/35 Test #16: sarx_s4_H ......................................   Passed   28.57 sec
+      Start  6: sarx_rig_binding_tests
+ 8/35 Test  #6: sarx_rig_binding_tests .........................   Passed    3.24 sec
+      Start 26: sarx_m2e1_hand_substitution
+ 9/35 Test #25: sarx_m2e1_whole-arm_substitution ...............   Passed    4.96 sec
+      Start 27: sarx_real_character_voxel_smoke
+10/35 Test #26: sarx_m2e1_hand_substitution ....................   Passed    4.84 sec
+      Start 13: sarx_s4_E
+11/35 Test #27: sarx_real_character_voxel_smoke ................   Passed    5.77 sec
+      Start 12: sarx_s4_D
+12/35 Test #13: sarx_s4_E ......................................   Passed    1.91 sec
+      Start  2: sarx_runtime_tests
+13/35 Test #12: sarx_s4_D ......................................   Passed    1.84 sec
+      Start  4: sarx_anatomy_tests
+14/35 Test  #2: sarx_runtime_tests .............................   Passed    1.05 sec
+      Start  9: sarx_s4_A
+15/35 Test  #9: sarx_s4_A ......................................   Passed    0.56 sec
+      Start 18: sarx_anatomy_demo_smoke
+16/35 Test  #4: sarx_anatomy_tests .............................   Passed    1.03 sec
+      Start  5: sarx_unified_runtime_tests
+17/35 Test  #5: sarx_unified_runtime_tests .....................   Passed    0.34 sec
+      Start  3: sarx_anatomical_skin_tests
+18/35 Test #18: sarx_anatomy_demo_smoke ........................   Passed    0.81 sec
+      Start 22: sarx_real_character_severance_smoke
+19/35 Test #22: sarx_real_character_severance_smoke ............   Passed    0.18 sec
+      Start 23: sarx_real_character_left_arm_severance_smoke
+20/35 Test  #3: sarx_anatomical_skin_tests .....................   Passed    0.21 sec
+      Start 24: sarx_real_character_head_severance_smoke
+21/35 Test #23: sarx_real_character_left_arm_severance_smoke ...   Passed    0.11 sec
+      Start 29: sarx_real_character_all_clips
+22/35 Test #24: sarx_real_character_head_severance_smoke .......   Passed    0.18 sec
+      Start 21: sarx_real_character_walk_smoke
+23/35 Test #29: sarx_real_character_all_clips ..................   Passed    0.09 sec
+      Start 20: sarx_humanoid_demo_smoke
+24/35 Test #20: sarx_humanoid_demo_smoke .......................   Passed    0.03 sec
+      Start 35: sarx_real_branch_calf_r
+25/35 Test #21: sarx_real_character_walk_smoke .................   Passed    0.05 sec
+      Start 33: sarx_real_branch_lowerarm_r
+26/35 Test #35: sarx_real_branch_calf_r ........................   Passed    0.02 sec
+      Start 32: sarx_real_branch_Head
+27/35 Test #32: sarx_real_branch_Head ..........................   Passed    0.02 sec
+      Start 34: sarx_real_branch_thigh_l
+28/35 Test #33: sarx_real_branch_lowerarm_r ....................   Passed    0.03 sec
+      Start 30: sarx_real_branch_upperarm_l
+29/35 Test #34: sarx_real_branch_thigh_l .......................   Passed    0.02 sec
+      Start 31: sarx_real_branch_upperarm_r
+30/35 Test #30: sarx_real_branch_upperarm_l ....................   Passed    0.03 sec
+      Start 19: sarx_demo_smoke
+31/35 Test #31: sarx_real_branch_upperarm_r ....................   Passed    0.02 sec
+      Start  1: sarx_tests
+32/35 Test  #1: sarx_tests .....................................   Passed    0.00 sec
+      Start  8: sarx_articulation_tests
+33/35 Test #19: sarx_demo_smoke ................................   Passed    0.02 sec
+34/35 Test #15: sarx_s4_G ......................................***Failed   63.43 sec
+S4-G s4g_b_walk_turn_stop             final=stand          dist=3.04 m slip=0.039 m replans=0 min_margin=-0.079 min_height=0.87 min_stride=1.00 fell=no result=''
+     reason: stopped
+FAIL: s4g_b_walk_turn_stop: planted feet stay within 3 cm
+     heading change during the turn: 1.01 rad (commanded 1.00)
+FAIL: s4g_b_walk_turn_stop: balance margin never below the fall threshold
+S4-G s4g_b_knee_e250                  final=walk           dist=2.98 m slip=0.021 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.80 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e250_ablation         final=down           dist=1.76 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.80 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 78% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.587; distance after injury: adaptive 1.69 m, ablation 0.47 m
+S4-G s4g_b_knee_e350                  final=walk           dist=2.85 m slip=0.063 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=0.60 fell=no result=''
+     reason: walking
+S4-G s4g_b_knee_e350_ablation         final=down           dist=1.70 m slip=0.019 m replans=1 min_margin=-0.079 min_height=0.79 min_stride=1.00 fell=yes result=''
+     reason: support collapse (root at 76% of standing height); saturated: hip_L_yaw knee_L_bend ankle_L_point 
+     knee_L_bend- capacity after injury 0.422; distance after injury: adaptive 1.56 m, ablation 0.41 m
+S4-G s4g_b_sever_stance               final=down           dist=0.78 m slip=0.018 m replans=1 min_margin=-0.079 min_height=0.89 min_stride=1.00 fell=yes result=''
+     reason: leg_L lost (effector 0% attached) while bearing weight
+     fall began 0.017 s after the injury; body COM height 0.10 m at the end (0.76 m walking); islands 2
+S4-G s4g_b_reach_sever_alt            final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='reached:arm_L'
+     reason: reach complete
+S4-G s4g_b_reach_sever_noalt          final=stand          dist=0.02 m slip=0.000 m replans=1 min_margin=+0.035 min_height=1.00 min_stride=1.00 fell=no result='failed: arm_R already abandoned; arm_L out of reach: target '
+     reason: reach infeasible: arm_R already abandoned; arm_L out of reach: target 0.70 m from the shoulder, usable length 0.64 m; 
+SARX-4 acceptance group G: 2 of 64 checks FAILED
+
+35/35 Test  #8: sarx_articulation_tests ........................   Passed  141.47 sec
+
+91% tests passed, 3 tests failed out of 35
+
+Total Test time (real) = 202.85 sec
+
+The following tests FAILED:
+	 10 - sarx_s4_B (Failed)
+	 15 - sarx_s4_G (Failed)
+	 17 - sarx_s2b_skin_error_gate (Failed)
+Errors while running CTest
+exit 8

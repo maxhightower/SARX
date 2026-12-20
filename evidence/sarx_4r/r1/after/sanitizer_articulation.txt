@@ -1,0 +1,4 @@
+sarx_articulation_tests: all 62 checks passed
+sarx_articulation_tests: all 16 checks passed
+sarx_articulation_tests: all 35 checks passed
+exit 0
